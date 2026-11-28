@@ -64,3 +64,54 @@ En el desarrollo de las practicas y el proyecto para la materia, el equipo opto 
 - Rama `main` siempre funcional; trabajo en ramas `practicaN/...` con pull request.
 - Mensajes de commit descriptivos; commits de los tres integrantes.
 - Cada práctica se entrega con una etiqueta (`practica1`, `practica2`, ...).
+
+## Diseño del proyecto con el método de Foster
+
+Usaremos el método de Foster para planear cómo dividir y distribuir el trabajo de un programa paralelo. Para nuestro proyecto, aplicamos cuatro etapas de la sigiente manera.
+
+### Partición
+
+Primero dividimos el trabajo en tareas:
+
+1. Cargar y preparar los datos.
+2. Entrenar Random Forest.
+3. Entrenar SVM.
+4. Entrenar XGBoost.
+5. Reunir las predicciones de los tres modelos.
+6. Entrenar el meta-aprendiz y evaluar el resultado.
+
+Los tres modelos base son candidatos para ejecutarse en paralelo, porque cada uno puede entrenarse sin esperar a que los demás terminen.
+
+En la versión secuencial de el entregable V1_secuencial.py, los modelos se procesan uno después del otro.
+
+### Comunicación
+
+Los modelos base necesitan recibir los datos de entrenamiento. Después, cada modelo entrega sus predicciones.
+
+Estas predicciones se reúnen para formar las entradas del meta-aprendiz. Por lo tanto, el meta-aprendiz debe esperar a que estén disponibles las predicciones que necesita.
+
+Para entrenar el meta-aprendiz se utilizan predicciones fuera de muestra, generadas mediante validación cruzada. Esto significa que cada predicción se obtiene con un modelo que no utilizó ese registro para entrenarse en esa vuelta.
+
+### Agrupación
+
+Como diseño inicial, proponemos agrupar el trabajo por modelo:
+
+- Una tarea para Random Forest.
+- Una tarea para SVM.
+- Una tarea para XGBoost.
+
+Cada tarea se encargaría de los entrenamientos y predicciones
+necesarios de su modelo. Más adelante se medirá si esta agrupación
+es conveniente y cuál es el costo de compartir o copiar los datos.
+
+### Asignación
+
+En la V1 actual, las tareas se ejecutan una después de otra en la
+CPU, con los hilos limitados para establecer una línea base
+secuencial.
+
+Para una versión paralela en CPU, se propone asignar las tareas de
+los modelos a distintos recursos de procesamiento. Esta asignación
+todavía es una propuesta: deberá implementarse y evaluarse en un
+avance posterior.
+
