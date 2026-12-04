@@ -19,5 +19,5 @@ NOTAS.md
 echo "*.swp" >> .gitignore
 /proyecto/train.csv
 
-# Datasets (too large for GitHub)
+# Datasets (Muy grandes para git)
 dataset/

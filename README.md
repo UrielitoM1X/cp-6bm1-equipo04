@@ -115,3 +115,19 @@ los modelos a distintos recursos de procesamiento. Esta asignación
 todavía es una propuesta: deberá implementarse y evaluarse en un
 avance posterior.
 
+## Hito 2: Paralelización en Memoria Compartida (`proyecto/`)
+
+La implementación paralela en memoria compartida (`V2_memoria_compartida.py`), el protocolo de *benchmarking* reproducible (`bench_h2.py`) y el análisis de escalabilidad con Ley de Amdahl y métrica de Karp-Flatt (`plot_h2.py`) se encuentran documentados en detalle en **[proyecto/README_H2.md](proyecto/README_H2.md)**.
+
+Ejecución rápida:
+
+```bash
+# Ejecución paralela en memoria compartida (procesos o hilos)
+python3 proyecto/V2_memoria_compartida.py --modo processes --workers 6 --n-registros 3000 --data dataset/train.csv
+python3 proyecto/V2_memoria_compartida.py --modo threads --workers 6 --n-registros 3000 --data dataset/train.csv
+
+# Benchmark reproducible (1 calentamiento + 5 repeticiones) y gráficas
+python3 proyecto/bench_h2.py --data dataset/train.csv --tamanos 1000,2000,3000 --workers-list 1,2,3,4,6,12 --reps 5
+python3 proyecto/plot_h2.py --input proyecto/results/h2_mediciones.csv --outdir proyecto/results
+```
+
