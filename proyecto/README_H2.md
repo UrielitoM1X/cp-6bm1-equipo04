@@ -137,3 +137,21 @@ A partir de las repeticiones medidas para cada tamaño de muestra $N$ y cantidad
   $$S_{\text{Amdahl}}(p) = \frac{1}{(1 - f) + \frac{f}{p}}$$
 - **Métrica de Karp-Flatt** ($p \ge 2$, fracción serial experimental):
   $$e_p = \frac{\frac{1}{S_p} - \frac{1}{p}}{1 - \frac{1}{p}}$$
+
+---
+
+## 6. Síntesis de Resultados Medidos (`AMD Ryzen 5 3600`, 5 repeticiones tras calentamiento)
+
+Equivalencia numérica verificada contra `V1_secuencial.py` en las 195 ejecuciones (`verificado_v1 = True`, diferencia máxima en probabilidades $\le 2.29 \times 10^{-14}$, `ROC-AUC = 0.8552`, `exactitud = 0.9200` y matriz de confusión `[[533, 7], [41, 19]]` en $N=3000$):
+
+| $N$ | $T_{V1}$ ($\mu \pm \sigma$) | Mejor `processes` ($p=6$) | $S_6$ (`processes`) | Mejor `threads` ($p=6$) | $S_6$ (`threads`) | $f_{\text{emp}}$ (`V1`) | $\hat{f}_{\text{Amdahl}}$ | $e_2 \to e_6 \to e_{12}$ (`processes`) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `1000` | $4.65 \pm 0.03\text{ s}$ | $1.66 \pm 0.02\text{ s}$ | $2.80\times$ | $1.81 \pm 0.04\text{ s}$ | $2.57\times$ | $0.873$ | $0.750$ | $0.218 \to 0.229 \to 0.328$ |
+| `2000` | $9.79 \pm 0.07\text{ s}$ | $3.07 \pm 0.02\text{ s}$ | $3.19\times$ | $3.15 \pm 0.04\text{ s}$ | $3.10\times$ | $0.940$ | $0.823$ | $0.100 \to 0.176 \to 0.275$ |
+| `3000` | $15.47 \pm 0.05\text{ s}$ | $4.60 \pm 0.04\text{ s}$ | **$3.37\times$** | $4.67 \pm 0.03\text{ s}$ | **$3.31\times$** | $0.962$ | $0.848$ | $0.066 \to 0.157 \to 0.257$ |
+
+**Observaciones clave para defensa:**
+1. **Escalamiento con el tamaño del problema ($N$):** Al crecer $N$ de `1000` a `3000`, el peso relativo de la carga/preparación secuencial cae de $12.7\%$ a $3.8\%$ ($f_{\text{emp}} = 0.962$), elevando el *speedup* máximo de $2.80\times$ a **$3.37\times$**.
+2. **Cota de ruta crítica del DAG:** En $N=3000$, el ajuste final de `Random Forest` sobre el 100% de `X_train` toma $\approx 3.8\text{ s}$ en un núcleo; sumado a la carga y preparación ($\approx 0.6\text{ s}$), impone una cota inferior teórica de $\approx 4.4\text{ s}$. El tiempo medido de $4.60\text{ s}$ con $p=6$ alcanza prácticamente dicha cota crítica gracias al ordenamiento LPT.
+3. **Diagnóstico de Karp-Flatt y límite físico SMT:** $e_p$ se mantiene bajo entre $p=2$ y $p=4$ ($0.054\text{–}0.087$ en $N=3000$, con eficiencias del $94\%\text{–}79\%$), sube en $p=6$ por el desbalance intrínseco de la tarea más pesada (`Random Forest` final) y aumenta en $p=12$ ($e_{12} \approx 0.257$) debido a la contención de recursos físicos bajo *Simultaneous Multithreading* (SMT) al superar los 6 núcleos reales del Ryzen 5 3600.
+
