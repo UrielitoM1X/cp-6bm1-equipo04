@@ -19,9 +19,11 @@ from pathlib import Path
 
 import numpy as np
 
-DIR_PROYECTO = Path(__file__).resolve().parent
-if str(DIR_PROYECTO) not in sys.path:
-    sys.path.insert(0, str(DIR_PROYECTO))
+DIR_BENCH = Path(__file__).resolve().parent
+DIR_PROYECTO = DIR_BENCH.parent
+for _ruta_sys in (str(DIR_BENCH), str(DIR_PROYECTO)):
+    if _ruta_sys not in sys.path:
+        sys.path.insert(0, _ruta_sys)
 
 import V2_memoria_compartida as v2  # noqa: E402
 import bench_h2 as bh2  # noqa: E402
@@ -274,7 +276,7 @@ def construir_parser():
     )
     parser.add_argument(
         "--out",
-        default=str(DIR_PROYECTO / "results" / "h3_mediciones.csv"),
+        default=str(DIR_PROYECTO / "results" / "h3" / "h3_mediciones.csv"),
         help="Ruta del archivo CSV de salida.",
     )
     parser.add_argument(

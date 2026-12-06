@@ -24,7 +24,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from threadpoolctl import threadpool_limits
 
-DIR_PROYECTO = Path(__file__).resolve().parent
+DIR_PROYECTO = Path(__file__).resolve().parent.parent
 if str(DIR_PROYECTO) not in sys.path:
     sys.path.insert(0, str(DIR_PROYECTO))
 
@@ -322,7 +322,7 @@ def construir_parser():
     )
     parser.add_argument(
         "--out",
-        default=str(DIR_PROYECTO / "results" / "h2_mediciones.csv"),
+        default=str(DIR_PROYECTO / "results" / "h2" / "h2_mediciones.csv"),
         help="Ruta del archivo CSV de salida.",
     )
     parser.add_argument(

@@ -18,7 +18,7 @@ Para la Versión 3 se eligió **memoria distribuida con MPI (`mpi4py`) en CPU** 
 
 Dado que `SVC(kernel="rbf")` crece entre $O(n^2)$ y $O(n^3)$ y el protocolo de la rúbrica exige **$\ge 5$ repeticiones tras calentamiento** por cada combinación de $(N, P, \text{planificación})$:
 - **Barridos sistemáticos repetidos (`--tamanos 1000,2000,3000` o `6000`):** se toma un subconjunto estratificado reproducible (`train_test_split(..., stratify=target, random_state=42)`) que conserva la proporción de clases del dataset bancario y coincide con los tamaños evaluados en H2 (`1000, 2000, 3000`) para la comparativa directa V1/V2/V3.
-- **Pruebas puntuales de mayor escala (`N = 10000`, `20000` o `--n-registros 0` para los 200,000 registros):** se ejecutan de forma aislada hacia un CSV separado (con `--allow-short --reps 1 --warmups 0 --out ...`) para evaluar escalamiento de mayor volumen sin bloquear las corridas sistemáticas diarias ni sobrescribir `proyecto/results/h3_mediciones.csv`.
+- **Pruebas puntuales de mayor escala (`N = 10000`, `20000` o `--n-registros 0` para los 200,000 registros):** se ejecutan de forma aislada hacia un CSV separado (con `--allow-short --reps 1 --warmups 0 --out ...`) para evaluar escalamiento de mayor volumen sin bloquear las corridas sistemáticas diarias ni sobrescribir `proyecto/results/h3/h3_mediciones.csv`.
 
 ---
 
@@ -81,11 +81,11 @@ Adicionalmente, cada proceso ejecuta bajo `threadpool_limits(limits=1)` y utiliz
 | Archivo | Propósito |
 | :--- | :--- |
 | `V3_distribuida_mpi.py` | Implementación distribuida con `mpi4py` (`estatica` zig-zag LPT y `dinamica` Master-Worker). |
-| `bench_h3.py` | Benchmark reproducible ($\ge 5$ repeticiones tras calentamiento) con verificación estricta (`tol=1e-10`) frente a `V1_secuencial.py`. |
-| `plot_h3.py` | Cálculo de $\mu \pm \sigma$, Speedup $S_p$, Eficiencia $E_p$, Amdahl, Gustafson-Barsis, Karp-Flatt, desglose cómputo vs. comunicación y comparativa V1/V2/V3. |
-| `results/h3_mediciones.csv` | Mediciones crudas por repetición, planificación, procesos MPI y tamaño $N$. |
-| `results/h3_resumen.csv` | Tabla agregada con métricas de escalabilidad, comunicación y equivalencia numérica. |
-| `results/h3_*.png`, `results/comparativa_v1_v2_v3.png` | Gráficas finales para el reporte PDF y la defensa oral. |
+| `benchmarks/bench_h3.py` | Benchmark reproducible ($\ge 5$ repeticiones tras calentamiento) con verificación estricta (`tol=1e-10`) frente a `V1_secuencial.py`. |
+| `graficas/plot_h3.py` | Cálculo de $\mu \pm \sigma$, Speedup $S_p$, Eficiencia $E_p$, Amdahl, Gustafson-Barsis, Karp-Flatt, desglose cómputo vs. comunicación y comparativa V1/V2/V3. |
+| `results/h3/h3_mediciones.csv` | Mediciones crudas por repetición, planificación, procesos MPI y tamaño $N$. |
+| `results/h3/h3_resumen.csv` | Tabla agregada con métricas de escalabilidad, comunicación y equivalencia numérica. |
+| `results/h3/h3_*.png`, `results/h3/comparativa_v1_v2_v3.png` | Gráficas finales para el reporte PDF y la defensa oral. |
 
 ---
 
@@ -106,43 +106,43 @@ mpirun -np 6 python3 proyecto/V3_distribuida_mpi.py --planificacion dinamica --n
 mpirun --oversubscribe -np 12 python3 proyecto/V3_distribuida_mpi.py --planificacion estatica --n-registros 3000 --data dataset/train.csv
 ```
 
-*(Opcional multi-nodo: añadir `--hostfile hosts.txt` a `mpirun` o a `bench_h3.py` si se ejecuta sobre más de una máquina conectada por SSH).*
+*(Opcional multi-nodo: añadir `--hostfile hosts.txt` a `mpirun` o a `benchmarks/bench_h3.py` si se ejecuta sobre más de una máquina conectada por SSH).*
 
-### 5.2 Benchmark Reproducible (`bench_h3.py`)
+### 5.2 Benchmark Reproducible (`benchmarks/bench_h3.py`)
 
-Verifica primero `V1_secuencial.py` intacto (`N=3000`), valida equivalencia estricta (`tol=1e-10`) en cada repetición contra la referencia exacta de V1 y escribe `proyecto/results/h3_mediciones.csv`:
+Verifica primero `V1_secuencial.py` intacto (`N=3000`), valida equivalencia estricta (`tol=1e-10`) en cada repetición contra la referencia exacta de V1 y escribe `proyecto/results/h3/h3_mediciones.csv`:
 
 ```bash
-python3 proyecto/bench_h3.py \
+python3 proyecto/benchmarks/bench_h3.py \
   --data dataset/train.csv \
   --tamanos 1000,2000,3000 \
   --procesos-list 1,2,3,4,6,12 \
   --planificaciones estatica,dinamica \
   --warmups 1 \
   --reps 5 \
-  --out proyecto/results/h3_mediciones.csv
+  --out proyecto/results/h3/h3_mediciones.csv
 ```
 
 Para evaluar también escalamiento con un tamaño mayor (Ley de Gustafson-Barsis):
 
 ```bash
-python3 proyecto/bench_h3.py \
+python3 proyecto/benchmarks/bench_h3.py \
   --data dataset/train.csv \
   --tamanos 1000,2000,3000,6000 \
   --procesos-list 1,2,3,4,6,12 \
   --planificaciones estatica,dinamica \
   --warmups 1 \
   --reps 5 \
-  --out proyecto/results/h3_mediciones.csv
+  --out proyecto/results/h3/h3_mediciones.csv
 ```
 
-### 5.3 Resumen Estadístico y Gráficas (`plot_h3.py`)
+### 5.3 Resumen Estadístico y Gráficas (`graficas/plot_h3.py`)
 
 ```bash
-python3 proyecto/plot_h3.py \
-  --input proyecto/results/h3_mediciones.csv \
-  --h2-input proyecto/results/h2_mediciones.csv \
-  --outdir proyecto/results \
+python3 proyecto/graficas/plot_h3.py \
+  --input proyecto/results/h3/h3_mediciones.csv \
+  --h2-input proyecto/results/h2/h2_mediciones.csv \
+  --outdir proyecto/results/h3 \
   --metrica-tiempo tiempo_total_s \
   --physical-cores 6
 ```
@@ -151,7 +151,7 @@ python3 proyecto/plot_h3.py \
 
 ```bash
 # Prueba aislada con N=10000 (o 20000; usar 0 para el dataset completo de 200,000 filas)
-python3 proyecto/bench_h3.py \
+python3 proyecto/benchmarks/bench_h3.py \
   --data dataset/train.csv \
   --tamanos 10000 \
   --procesos-list 1,6 \

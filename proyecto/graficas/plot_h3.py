@@ -770,26 +770,26 @@ def graficar_comparativa_v1_v2_v3(
 
 
 def construir_parser():
-    dir_proyecto = Path(__file__).resolve().parent
+    dir_proyecto = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(
         description="Cálculo de métricas paralelas y generación de gráficas del Hito 3 (V3 MPI)."
     )
     parser.add_argument(
         "--input",
         type=Path,
-        default=dir_proyecto / "results" / "h3_mediciones.csv",
+        default=dir_proyecto / "results" / "h3" / "h3_mediciones.csv",
         help="CSV de mediciones generado por bench_h3.py.",
     )
     parser.add_argument(
         "--h2-input",
         type=Path,
-        default=dir_proyecto / "results" / "h2_mediciones.csv",
+        default=dir_proyecto / "results" / "h2" / "h2_mediciones.csv",
         help="CSV de mediciones de Hito 2 para generar la comparativa V1 vs V2 vs V3.",
     )
     parser.add_argument(
         "--outdir",
         type=Path,
-        default=dir_proyecto / "results",
+        default=dir_proyecto / "results" / "h3",
         help="Directorio donde se guardan el resumen CSV y las gráficas PNG.",
     )
     parser.add_argument(
