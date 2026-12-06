@@ -552,7 +552,9 @@ def ejecutar_v3_mpi(
 
             x_tr = np.ascontiguousarray(X_train.to_numpy(dtype=np.float64))
             x_te = np.ascontiguousarray(X_test.to_numpy(dtype=np.float64))
-            y_tr = np.ascontiguousarray(y_train_series.to_numpy())
+            y_tr = np.ascontiguousarray(
+                y_train_series.to_numpy(dtype=np.int64), dtype=np.int64
+            )
             columnas = list(X_train.columns)
             n_train = len(X_train)
             n_test = len(X_test)
@@ -596,13 +598,17 @@ def ejecutar_v3_mpi(
             )
         else:
             raise ValueError(f"Planificación no soportada: {planificacion}")
+        tiempo_fase_ejecucion = time.perf_counter() - inicio_paralelo
 
+        # Acumulación de resultados en rank 0 (medida por separado).
         tiempos_modelos = None
+        tiempo_acumulacion = 0.0
         if rank == 0:
+            inicio_acumulacion = time.perf_counter()
             tiempos_modelos = _acumular_resultados(
                 resultados, meta_train, meta_test
             )
-        tiempo_fase_ejecucion = time.perf_counter() - inicio_paralelo
+            tiempo_acumulacion = time.perf_counter() - inicio_acumulacion
 
         # Métricas de balanceo de carga (fuera del tiempo crítico de modelos).
         tiempos_comp_ranks = comm.gather(t_comp_local, root=0)
@@ -610,7 +616,9 @@ def ejecutar_v3_mpi(
         if rank != 0:
             return None
 
-        tiempo_modelos_total = tiempo_broadcast + tiempo_fase_ejecucion
+        tiempo_modelos_total = (
+            tiempo_broadcast + tiempo_fase_ejecucion + tiempo_acumulacion
+        )
 
         # En planificación dinámica con P >= 2, rank 0 solo coordina (t_comp=0).
         activos = (
@@ -624,6 +632,8 @@ def ejecutar_v3_mpi(
         desbalance_carga = (
             (t_comp_max - t_comp_min) / t_comp_max if t_comp_max > 0 else 0.0
         )
+        # Estimación de comunicación + espera/coordinación MPI (excluye acumulación local):
+        # incluye recolección (gather/recv) y espera de barrera/despacho del master.
         tiempo_comunicacion_recoleccion = max(
             0.0, tiempo_fase_ejecucion - t_comp_max
         )
@@ -681,7 +691,7 @@ def ejecutar_v3_mpi(
                 f"(media={t_comp_mean:.2f} s, desbalance={desbalance_carga*100:.1f}%)"
             )
             print(
-                f"  comunicación MPI total estimada: "
+                f"  comunicación y coordinación MPI estimada (Bcast + rec./espera): "
                 f"{tiempo_comunicacion_total:.4f} segundos"
             )
 
@@ -747,7 +757,7 @@ def construir_parser():
         "--n-registros",
         type=int,
         default=NUM_REGISTROS,
-        help="Subconjunto estratificado de registros a usar (default: 3000).",
+        help="Subconjunto estratificado de registros a usar; 0 usa el dataset completo (default: 3000).",
     )
     parser.add_argument(
         "--data",
@@ -827,10 +837,17 @@ def main():
             comm=comm,
             verbose=False,
         )
+        err_msg = None
         if rank == 0 and args.ref_v1_npz:
-            verificar_contra_referencia_npz(
-                res_warm, args.ref_v1_npz, tol=args.tol
-            )
+            try:
+                verificar_contra_referencia_npz(
+                    res_warm, args.ref_v1_npz, tol=args.tol
+                )
+            except Exception as exc:
+                err_msg = f"Fallo de verificación en warmup: {exc}"
+        err_msg = comm.bcast(err_msg, root=0)
+        if err_msg is not None:
+            raise RuntimeError(err_msg)
 
     registros_reps = []
     for rep in range(1, args.reps + 1):
@@ -842,15 +859,22 @@ def main():
             comm=comm,
             verbose=(not args.quiet and args.reps == 1),
         )
-        if rank == 0:
-            max_diff_prob = 0.0
-            verificado = False
-            if args.ref_v1_npz:
+        err_msg = None
+        max_diff_prob = 0.0
+        verificado = False
+        if rank == 0 and args.ref_v1_npz:
+            try:
                 max_diff_prob = verificar_contra_referencia_npz(
                     res, args.ref_v1_npz, tol=args.tol
                 )
                 verificado = True
+            except Exception as exc:
+                err_msg = f"Fallo de verificación en rep {rep}: {exc}"
+        err_msg = comm.bcast(err_msg, root=0)
+        if err_msg is not None:
+            raise RuntimeError(err_msg)
 
+        if rank == 0:
             registros_reps.append(
                 {
                     "rep": rep,
@@ -887,6 +911,10 @@ if __name__ == "__main__":
     except Exception:
         traceback.print_exc(file=sys.stderr)
         sys.stderr.flush()
-        if MPI.COMM_WORLD.Get_size() > 1:
+        if (
+            MPI.Is_initialized()
+            and not MPI.Is_finalized()
+            and MPI.COMM_WORLD.Get_size() > 1
+        ):
             MPI.COMM_WORLD.Abort(1)
         raise

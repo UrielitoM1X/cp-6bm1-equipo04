@@ -143,7 +143,7 @@ mpirun -np 6 python3 proyecto/V3_distribuida_mpi.py --planificacion estatica --n
 mpirun -np 6 python3 proyecto/V3_distribuida_mpi.py --planificacion dinamica --n-registros 3000 --data dataset/train.csv
 
 # Benchmark reproducible (1 calentamiento + 5 repeticiones) y gráficas comparativas V1/V2/V3
-python3 proyecto/bench_h3.py --data dataset/train.csv --tamanos 1000,2000,3000 --procesos-list 1,2,3,4,6,12 --reps 5
-python3 proyecto/plot_h3.py --input proyecto/results/h3_mediciones.csv --h2-input proyecto/results/h2_mediciones.csv --outdir proyecto/results
+python3 proyecto/bench_h3.py --data dataset/train.csv --tamanos 1000,2000,3000 --procesos-list 1,2,3,4,6,12 --planificaciones estatica,dinamica --warmups 1 --reps 5
+python3 proyecto/plot_h3.py --input proyecto/results/h3_mediciones.csv --h2-input proyecto/results/h2_mediciones.csv --outdir proyecto/results --physical-cores 6
 ```
 

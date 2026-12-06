@@ -69,11 +69,12 @@ def _guardar_referencia_v1(ref_v1, ruta_npz):
 
 
 def _construir_fila_v1(n_registros, rep, res):
+    n_efectivo = len(res["meta_train"]) + len(res["meta_test"])
     return {
         "variante": "V1",
         "modo": "sequential",
         "agrupacion": "secuencial",
-        "n_registros": n_registros,
+        "n_registros": n_efectivo if n_efectivo > 0 else n_registros,
         "workers": 1,
         "rep": rep,
         "tiempo_total_s": f"{res['tiempo_total']:.6f}",
@@ -220,7 +221,7 @@ def construir_parser():
     parser.add_argument(
         "--tamanos",
         default="1000,2000,3000",
-        help="Lista de valores de --n-registros separados por comas (default: 1000,2000,3000).",
+        help="Lista de valores de --n-registros separados por comas; 0 usa el dataset completo (default: 1000,2000,3000).",
     )
     parser.add_argument(
         "--procesos-list",
@@ -315,6 +316,13 @@ def main():
     planificaciones = [
         p.strip() for p in args.planificaciones.split(",") if p.strip()
     ]
+    planificaciones_validas = {"estatica", "dinamica"}
+    invalidas = [p for p in planificaciones if p not in planificaciones_validas]
+    if invalidas or not planificaciones:
+        raise ValueError(
+            f"Planificaciones no soportadas: {invalidas}. "
+            f"Valores permitidos: {sorted(planificaciones_validas)}."
+        )
 
     print("Version 3 (MPI) - Benchmark Reproducible y Verificación Numérica (V1 vs V3)")
     print()
@@ -365,7 +373,8 @@ def main():
             writer.writeheader()
 
             for n in tamanos:
-                print(f"\nTamaño del problema: n_registros = {n}")
+                etiqueta_n = "completo (0)" if n <= 0 else str(n)
+                print(f"\nTamaño del problema: n_registros = {etiqueta_n}")
 
                 # 1. Línea base V1 secuencial (calentamiento + repeticiones).
                 ref_v1 = None
