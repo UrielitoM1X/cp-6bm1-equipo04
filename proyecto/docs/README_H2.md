@@ -1,6 +1,6 @@
 # Hito 2 — Paralelización en Memoria Compartida (`CPU`)
 
-Documentación técnica y guía de reproducción del **Hito 2** del Proyecto Integrador de Cómputo Paralelo (`6BM1`, Equipo 04), tomando como línea base intacta `proyecto/V1_secuencial.py`.
+Documentación técnica y guía de reproducción del **Hito 2** del Proyecto Integrador de Cómputo Paralelo (`6BM1`, Equipo 04), tomando como línea base intacta `proyecto/src/V1_secuencial.py`.
 
 ---
 
@@ -96,28 +96,28 @@ python3 proyecto/src/V2_memoria_compartida.py --modo processes --workers 6 --n-r
 - `--data RUTA`: ruta al archivo `train.csv` (por defecto busca `./train.csv`, `../dataset/train.csv` y `dataset/train.csv`).
 - `--agrupacion {tareas,modelos}`: granularidad del grafo paralelo (por defecto: `tareas`).
 
-### 4.2 Ejecución del Benchmark Reproducible (`bench_h2.py`)
+### 4.2 Ejecución del Benchmark Reproducible (`benchmarks/bench_h2.py`)
 
-Verifica primero la salida exacta del script intacto `proyecto/src/V1_secuencial.py` (`N=3000`), comprueba equivalencia numérica estricta (`tol=1e-10`) en `meta_train`, `meta_test`, probabilidades, `ROC-AUC`, `exactitud`, predicciones y matriz de confusión en cada corrida, y guarda las repeticiones en `proyecto/results/h2_mediciones.csv`:
+Verifica primero la salida exacta del script intacto `proyecto/src/V1_secuencial.py` (`N=3000`), comprueba equivalencia numérica estricta (`tol=1e-10`) en `meta_train`, `meta_test`, probabilidades, `ROC-AUC`, `exactitud`, predicciones y matriz de confusión en cada corrida, y guarda las repeticiones en `proyecto/results/h2/h2_mediciones.csv`:
 
 ```bash
-python3 proyecto/scripts/bench_h2.py \
+python3 proyecto/benchmarks/bench_h2.py \
   --data dataset/train.csv \
   --tamanos 1000,2000,3000 \
   --workers-list 1,2,3,4,6,12 \
   --modos processes,threads \
   --warmups 1 \
   --reps 5 \
-  --out proyecto/results/h2_mediciones.csv
+  --out proyecto/results/h2/h2_mediciones.csv
 ```
 
-### 4.3 Generación de Resumen Estadístico y Gráficas (`plot_h2.py`)
+### 4.3 Generación de Resumen Estadístico y Gráficas (`graficas/plot_h2.py`)
 
 ```bash
 # Análisis sobre tiempo total de extremo a extremo (incluyendo carga y preparación)
-python3 proyecto/scripts/plot_h2.py \
-  --input proyecto/results/h2_mediciones.csv \
-  --outdir proyecto/results \
+python3 proyecto/graficas/plot_h2.py \
+  --input proyecto/results/h2/h2_mediciones.csv \
+  --outdir proyecto/results/h3 \
   --metrica-tiempo tiempo_total_s
 ```
 

@@ -117,7 +117,7 @@ avance posterior.
 
 ## Hito 2: Paralelización en Memoria Compartida (`proyecto/`)
 
-La implementación paralela en memoria compartida (`proyecto/src/V2_memoria_compartida.py`), el protocolo de *benchmarking* reproducible (`proyecto/scripts/bench_h2.py`) y el análisis de escalabilidad con Ley de Amdahl y métrica de Karp-Flatt (`proyecto/scripts/plot_h2.py`) se encuentran documentados en detalle en **[proyecto/README_H2.md](proyecto/README_H2.md)**.
+La implementación paralela en memoria compartida (`proyecto/src/V2_memoria_compartida.py`), el protocolo de *benchmarking* reproducible (`proyecto/benchmarks/bench_h2.py`) y el análisis de escalabilidad con Ley de Amdahl y métrica de Karp-Flatt (`proyecto/graficas/plot_h2.py`) se encuentran documentados en detalle en **[proyecto/docs/README_H2.md](proyecto/docs/README_H2.md)**.
 
 Ejecución rápida:
 
@@ -127,13 +127,13 @@ python3 proyecto/src/V2_memoria_compartida.py --modo processes --workers 6 --n-r
 python3 proyecto/src/V2_memoria_compartida.py --modo threads --workers 6 --n-registros 3000 --data dataset/train.csv
 
 # Benchmark reproducible (1 calentamiento + 5 repeticiones) y gráficas
-python3 proyecto/scripts/bench_h2.py --data dataset/train.csv --tamanos 1000,2000,3000 --workers-list 1,2,3,4,6,12 --reps 5
-python3 proyecto/scripts/plot_h2.py --input proyecto/results/h2_mediciones.csv --outdir proyecto/results
+python3 proyecto/benchmarks/bench_h2.py --data dataset/train.csv --tamanos 1000,2000,3000 --workers-list 1,2,3,4,6,12 --reps 5
+python3 proyecto/graficas/plot_h2.py --input proyecto/results/h2/h2_mediciones.csv --outdir proyecto/results/h2
 ```
 
 ## Hito 3 / Entrega Final: Paralelización Distribuida con MPI (`proyecto/`)
 
-La implementación distribuida con MPI (`proyecto/src/V3_distribuida_mpi.py`), el protocolo de *benchmarking* reproducible (`proyecto/scripts/bench_h3.py`), el análisis con Leyes de Amdahl, Gustafson-Barsis, Karp-Flatt y comparativa V1/V2/V3 (`proyecto/scripts/plot_h3.py`, `proyecto/scripts/roofline_h3.py`) y el reporte final (**[proyecto/Reporte_Proyecto.pdf](proyecto/Reporte_Proyecto.pdf)**) se encuentran documentados en **[proyecto/README_H3.md](proyecto/README_H3.md)**.
+La implementación distribuida con MPI (`proyecto/src/V3_distribuida_mpi.py`), el protocolo de *benchmarking* reproducible (`proyecto/benchmarks/bench_h3.py`), el análisis con Leyes de Amdahl, Gustafson-Barsis, Karp-Flatt y comparativa V1/V2/V3 (`proyecto/graficas/plot_h3.py`, `proyecto/graficas/roofline_h3.py`) y el reporte final (**[proyecto/Reporte_Proyecto.pdf](proyecto/Reporte_Proyecto.pdf)**) se encuentran documentados en **[proyecto/docs/README_H3.md](proyecto/docs/README_H3.md)**.
 
 Ejecución rápida:
 
@@ -143,8 +143,8 @@ mpirun -np 6 python3 proyecto/src/V3_distribuida_mpi.py --planificacion estatica
 mpirun -np 6 python3 proyecto/src/V3_distribuida_mpi.py --planificacion dinamica --n-registros 3000 --data dataset/train.csv
 
 # Benchmark reproducible (1 calentamiento + 5 repeticiones) y gráficas comparativas V1/V2/V3
-python3 proyecto/scripts/bench_h3.py --data dataset/train.csv --tamanos 1000,2000,3000 --procesos-list 1,2,3,4,6,12 --planificaciones estatica,dinamica --warmups 1 --reps 5
-python3 proyecto/scripts/plot_h3.py --input proyecto/results/h3_mediciones.csv --h2-input proyecto/results/h2_mediciones.csv --outdir proyecto/results --physical-cores 6
-python3 proyecto/scripts/roofline_h3.py --outdir proyecto/results
+python3 proyecto/benchmarks/bench_h3.py --data dataset/train.csv --tamanos 1000,2000,3000 --procesos-list 1,2,3,4,6,12 --planificaciones estatica,dinamica --warmups 1 --reps 5
+python3 proyecto/graficas/plot_h3.py --input proyecto/results/h3/h3_mediciones.csv --h2-input proyecto/results/h2/h2_mediciones.csv --outdir proyecto/results/h3 --physical-cores 6
+python3 proyecto/graficas/roofline_h3.py --outdir proyecto/results
 ```
 

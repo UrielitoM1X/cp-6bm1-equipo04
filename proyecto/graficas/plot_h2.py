@@ -412,13 +412,13 @@ def construir_parser():
     parser.add_argument(
         "--input",
         type=Path,
-        default=dir_proyecto / "results" / "h2_mediciones.csv",
+        default=dir_proyecto / "results" / "h2" / "h2_mediciones.csv",
         help="CSV de mediciones generado por bench_h2.py.",
     )
     parser.add_argument(
         "--outdir",
         type=Path,
-        default=dir_proyecto / "results",
+        default=dir_proyecto / "results" / "h2",
         help="Directorio donde se guardan el resumen CSV y las gráficas PNG.",
     )
     parser.add_argument(

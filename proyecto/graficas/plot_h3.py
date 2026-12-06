@@ -777,19 +777,19 @@ def construir_parser():
     parser.add_argument(
         "--input",
         type=Path,
-        default=dir_proyecto / "results" / "h3_mediciones.csv",
+        default=dir_proyecto / "results" / "h3" / "h3_mediciones.csv",
         help="CSV de mediciones generado por bench_h3.py.",
     )
     parser.add_argument(
         "--h2-input",
         type=Path,
-        default=dir_proyecto / "results" / "h2_mediciones.csv",
+        default=dir_proyecto / "results" / "h2" / "h2_mediciones.csv",
         help="CSV de mediciones de Hito 2 para generar la comparativa V1 vs V2 vs V3.",
     )
     parser.add_argument(
         "--outdir",
         type=Path,
-        default=dir_proyecto / "results",
+        default=dir_proyecto / "results" / "h3",
         help="Directorio donde se guardan el resumen CSV y las gráficas PNG.",
     )
     parser.add_argument(

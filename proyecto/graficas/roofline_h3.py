@@ -165,7 +165,7 @@ def main():
     parser.add_argument(
         "--outdir",
         type=Path,
-        default=dir_proyecto / "results",
+        default=dir_proyecto / "results" / "h3",
         help="Directorio de salida para roofline_ryzen5_3600.png.",
     )
     args = parser.parse_args()

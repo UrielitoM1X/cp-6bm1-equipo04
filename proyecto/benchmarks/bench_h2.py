@@ -324,7 +324,7 @@ def construir_parser():
     )
     parser.add_argument(
         "--out",
-        default=str(DIR_PROYECTO / "results" / "h2_mediciones.csv"),
+        default=str(DIR_PROYECTO / "results" / "h2" / "h2_mediciones.csv"),
         help="Ruta del archivo CSV de salida.",
     )
     parser.add_argument(
