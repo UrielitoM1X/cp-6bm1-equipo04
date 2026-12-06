@@ -158,7 +158,7 @@ def construir_grafica_roofline(
 
 
 def main():
-    dir_proyecto = Path(__file__).resolve().parent
+    dir_proyecto = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(
         description="Genera la gráfica del Modelo Roofline para AMD Ryzen 5 3600."
     )

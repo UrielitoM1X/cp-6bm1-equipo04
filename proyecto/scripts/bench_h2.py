@@ -24,9 +24,11 @@ from sklearn.metrics import accuracy_score, confusion_matrix, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from threadpoolctl import threadpool_limits
 
-DIR_PROYECTO = Path(__file__).resolve().parent
-if str(DIR_PROYECTO) not in sys.path:
-    sys.path.insert(0, str(DIR_PROYECTO))
+DIR_SCRIPTS = Path(__file__).resolve().parent
+DIR_PROYECTO = DIR_SCRIPTS.parent
+DIR_SRC = DIR_PROYECTO / "src"
+if str(DIR_SRC) not in sys.path:
+    sys.path.insert(0, str(DIR_SRC))
 
 import V2_memoria_compartida as v2  # noqa: E402
 
@@ -146,8 +148,8 @@ def ejecutar_v1_secuencial_en_memoria(
 
 
 def verificar_contra_script_v1(ruta_datos):
-    """Ejecuta proyecto/V1_secuencial.py intacto (n=3000) y contrasta métricas."""
-    script_v1 = DIR_PROYECTO / "V1_secuencial.py"
+    """Ejecuta proyecto/src/V1_secuencial.py intacto (n=3000) y contrasta métricas."""
+    script_v1 = DIR_SRC / "V1_secuencial.py"
     if not script_v1.is_file():
         raise FileNotFoundError(f"No se encontró {script_v1}")
 

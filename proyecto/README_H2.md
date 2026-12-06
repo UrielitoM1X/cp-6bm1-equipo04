@@ -61,10 +61,10 @@ Siguiendo la metodología de **Ian Foster** documentada en el `README.md` princi
 
 | Archivo | Propósito |
 | :--- | :--- |
-| `V1_secuencial.py` | Línea base secuencial original (sin modificaciones). |
-| `V2_memoria_compartida.py` | Implementación paralela en memoria compartida (`processes` / `threads`). |
-| `bench_h2.py` | Benchmark reproducible ($\ge 5$ repeticiones tras calentamiento) y verificación numérica estricta frente a `V1_secuencial.py`. |
-| `plot_h2.py` | Cálculo de $\mu \pm \sigma$, Speedup $S_p$, Eficiencia $E_p$, ajuste de Ley de Amdahl y métrica de Karp-Flatt, con generación de gráficas. |
+| `src/V1_secuencial.py` | Línea base secuencial original (sin modificaciones). |
+| `src/V2_memoria_compartida.py` | Implementación paralela en memoria compartida (`processes` / `threads`). |
+| `scripts/bench_h2.py` | Benchmark reproducible ($\ge 5$ repeticiones tras calentamiento) y verificación numérica estricta frente a `V1_secuencial.py`. |
+| `scripts/plot_h2.py` | Cálculo de $\mu \pm \sigma$, Speedup $S_p$, Eficiencia $E_p$, ajuste de Ley de Amdahl y métrica de Karp-Flatt, con generación de gráficas. |
 | `results/h2_mediciones.csv` | Mediciones crudas por repetición, configuración y tamaño de problema. |
 | `results/h2_resumen.csv` | Tabla agregada con métricas de escalabilidad y equivalencia numérica. |
 | `results/*.png` | Gráficas de tiempos, speedup/eficiencia y Amdahl/Karp-Flatt. |
@@ -79,14 +79,14 @@ Ejecutar desde la raíz del repositorio (`cp/`) o desde `proyecto/` (el resolved
 
 ```bash
 # Modo procesos (SharedMemory POSIX) con 6 workers (núcleos físicos) y 3000 registros
-python3 proyecto/V2_memoria_compartida.py --modo processes --workers 6 --n-registros 3000 --data dataset/train.csv
+python3 proyecto/src/V2_memoria_compartida.py --modo processes --workers 6 --n-registros 3000 --data dataset/train.csv
 
 # Modo hilos (ThreadPoolExecutor) con 6 workers y 3000 registros
-python3 proyecto/V2_memoria_compartida.py --modo threads --workers 6 --n-registros 3000 --data dataset/train.csv
+python3 proyecto/src/V2_memoria_compartida.py --modo threads --workers 6 --n-registros 3000 --data dataset/train.csv
 
 # Comparación en vivo de agrupación gruesa (3 modelos) vs fina (12 tareas)
-python3 proyecto/V2_memoria_compartida.py --modo processes --workers 6 --n-registros 3000 --agrupacion modelos
-python3 proyecto/V2_memoria_compartida.py --modo processes --workers 6 --n-registros 3000 --agrupacion tareas
+python3 proyecto/src/V2_memoria_compartida.py --modo processes --workers 6 --n-registros 3000 --agrupacion modelos
+python3 proyecto/src/V2_memoria_compartida.py --modo processes --workers 6 --n-registros 3000 --agrupacion tareas
 ```
 
 **Parámetros soportados por `V2_memoria_compartida.py`:**
@@ -98,10 +98,10 @@ python3 proyecto/V2_memoria_compartida.py --modo processes --workers 6 --n-regis
 
 ### 4.2 Ejecución del Benchmark Reproducible (`bench_h2.py`)
 
-Verifica primero la salida exacta del script intacto `proyecto/V1_secuencial.py` (`N=3000`), comprueba equivalencia numérica estricta (`tol=1e-10`) en `meta_train`, `meta_test`, probabilidades, `ROC-AUC`, `exactitud`, predicciones y matriz de confusión en cada corrida, y guarda las repeticiones en `proyecto/results/h2_mediciones.csv`:
+Verifica primero la salida exacta del script intacto `proyecto/src/V1_secuencial.py` (`N=3000`), comprueba equivalencia numérica estricta (`tol=1e-10`) en `meta_train`, `meta_test`, probabilidades, `ROC-AUC`, `exactitud`, predicciones y matriz de confusión en cada corrida, y guarda las repeticiones en `proyecto/results/h2_mediciones.csv`:
 
 ```bash
-python3 proyecto/bench_h2.py \
+python3 proyecto/scripts/bench_h2.py \
   --data dataset/train.csv \
   --tamanos 1000,2000,3000 \
   --workers-list 1,2,3,4,6,12 \
@@ -115,7 +115,7 @@ python3 proyecto/bench_h2.py \
 
 ```bash
 # Análisis sobre tiempo total de extremo a extremo (incluyendo carga y preparación)
-python3 proyecto/plot_h2.py \
+python3 proyecto/scripts/plot_h2.py \
   --input proyecto/results/h2_mediciones.csv \
   --outdir proyecto/results \
   --metrica-tiempo tiempo_total_s

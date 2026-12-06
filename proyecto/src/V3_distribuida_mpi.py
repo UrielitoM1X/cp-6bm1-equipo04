@@ -82,15 +82,18 @@ def resolver_ruta_datos(ruta):
     candidatos = []
     if ruta:
         candidatos.append(ruta)
-    dir_proyecto = os.path.dirname(os.path.abspath(__file__))
+    dir_src = os.path.dirname(os.path.abspath(__file__))
+    dir_proyecto = os.path.dirname(dir_src)
     raiz_repo = os.path.dirname(dir_proyecto)
     nombre_base = os.path.basename(ruta) if ruta else ARCHIVO_DATOS
 
     candidatos.extend(
         [
             os.path.join(".", nombre_base),
+            os.path.join(dir_src, nombre_base),
             os.path.join(dir_proyecto, nombre_base),
             os.path.join("..", "dataset", nombre_base),
+            os.path.join("..", "..", "dataset", nombre_base),
             os.path.join(raiz_repo, "dataset", nombre_base),
         ]
     )

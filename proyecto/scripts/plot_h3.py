@@ -770,7 +770,7 @@ def graficar_comparativa_v1_v2_v3(
 
 
 def construir_parser():
-    dir_proyecto = Path(__file__).resolve().parent
+    dir_proyecto = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(
         description="Cálculo de métricas paralelas y generación de gráficas del Hito 3 (V3 MPI)."
     )

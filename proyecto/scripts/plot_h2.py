@@ -405,7 +405,7 @@ def graficar_amdahl_karp_flatt(res: pd.DataFrame, outdir: Path):
 
 
 def construir_parser():
-    dir_proyecto = Path(__file__).resolve().parent
+    dir_proyecto = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(
         description="Cálculo de métricas paralelas y generación de gráficas del Hito 2."
     )
