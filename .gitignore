@@ -21,3 +21,5 @@ echo "*.swp" >> .gitignore
 
 # Datasets (Muy grandes para git)
 dataset/
+
+repomix-output.xml

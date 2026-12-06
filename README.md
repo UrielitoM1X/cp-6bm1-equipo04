@@ -131,3 +131,19 @@ python3 proyecto/bench_h2.py --data dataset/train.csv --tamanos 1000,2000,3000 -
 python3 proyecto/plot_h2.py --input proyecto/results/h2_mediciones.csv --outdir proyecto/results
 ```
 
+## Hito 3 / Entrega Final: Paralelización Distribuida con MPI (`proyecto/`)
+
+La implementación distribuida con MPI (`V3_distribuida_mpi.py`), el protocolo de *benchmarking* reproducible (`bench_h3.py`) y el análisis con Leyes de Amdahl, Gustafson-Barsis, Karp-Flatt y comparativa V1/V2/V3 (`plot_h3.py`) se encuentran documentados en **[proyecto/README_H3.md](proyecto/README_H3.md)**.
+
+Ejecución rápida:
+
+```bash
+# Ejecución distribuida con MPI (estática zig-zag LPT o dinámica Master-Worker)
+mpirun -np 6 python3 proyecto/V3_distribuida_mpi.py --planificacion estatica --n-registros 3000 --data dataset/train.csv
+mpirun -np 6 python3 proyecto/V3_distribuida_mpi.py --planificacion dinamica --n-registros 3000 --data dataset/train.csv
+
+# Benchmark reproducible (1 calentamiento + 5 repeticiones) y gráficas comparativas V1/V2/V3
+python3 proyecto/bench_h3.py --data dataset/train.csv --tamanos 1000,2000,3000 --procesos-list 1,2,3,4,6,12 --reps 5
+python3 proyecto/plot_h3.py --input proyecto/results/h3_mediciones.csv --h2-input proyecto/results/h2_mediciones.csv --outdir proyecto/results
+```
+
