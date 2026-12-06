@@ -533,12 +533,12 @@ Siguiendo las indicaciones del curso, declaramos el uso de herramientas de IA ge
 \toprule
 \textbf{Herramienta} & \textbf{Área de apoyo} & \textbf{Uso realizado y verificación humana} \\
 \midrule
-Asistentes de IA (Antigravity / Gemini y Codex) & Código de V2/V3, scripts de medición, gráficas y redacción del reporte & Apoyo en el manejo de \texttt{SharedMemory} POSIX, los esquemas de comunicación MPI (\texttt{Bcast}, reparto zig-zag LPT y \textit{Master-Worker}), los scripts \texttt{bench\_h2/h3.py}, \texttt{plot\_h2/h3.py}, \texttt{roofline\_h3.py} y la estructura del reporte final. \\
+Asistentes de IA (Antigravity / Gemini y Codex) & Interpretación de resultados y métricas, asistencia de estructura y correcciones puntuales del reporte & Apoyo en la interpretación de métricas, manejo de \texttt{SharedMemory} POSIX, apoyo teórico y diagramas y tablas del reporte. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Revisión del equipo:} todo el código y análisis fue revisado, depurado, ajustado en el servidor Ubuntu (incluyendo la fijación de \texttt{int64} en \texttt{y\_tr}, la separación de \texttt{tiempo\_acumulacion} y el aviso de errores con \texttt{comm.bcast} en V3) y verificado directamente contra los archivos CSV generados, de modo que los tres integrantes podemos explicar y modificar cualquier parte en vivo en la defensa del 10 de diciembre.
+\textbf{Revisión del equipo:} todo el código y análisis fue revisado, depurado, ajustado en el servidor Ubuntu (incluyendo la fijación de \texttt{int64} en \texttt{y\_tr}, la separación de \texttt{tiempo\_acumulacion} y el aviso de errores con \texttt{comm.bcast} en V3) y verificado directamente contra los archivos CSV generados.
 
 % ============================================================================
 % 9. TABLA DE CONTRIBUCIÓN INDIVIDUAL
