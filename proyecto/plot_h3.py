@@ -112,7 +112,9 @@ def construir_resumen(
 
     # Ajuste por mínimos cuadrados sin intercepto para Ley de Amdahl.
     v3["f_paralela_amdahl"] = np.nan
-    for (_, _), indices in v3.groupby(["modo", "n_registros"]).groups.items():
+    for (_, _, _), indices in v3.groupby(
+        ["modo", "agrupacion", "n_registros"]
+    ).groups.items():
         sub = v3.loc[indices]
         mascara = (
             (sub["workers"] > 1)
@@ -192,7 +194,7 @@ def construir_resumen(
     ]
     return (
         v3[columnas_orden]
-        .sort_values(["n_registros", "modo", "workers"])
+        .sort_values(["agrupacion", "n_registros", "modo", "workers"])
         .reset_index(drop=True)
     )
 
@@ -222,7 +224,11 @@ def _etiqueta_modo(modo):
 
 
 def graficar_tiempos(
-    res: pd.DataFrame, v1_stats: pd.DataFrame, metrica: str, outdir: Path
+    res: pd.DataFrame,
+    v1_stats: pd.DataFrame,
+    metrica: str,
+    physical_cores: int,
+    outdir: Path,
 ):
     tamanos = sorted(res["n_registros"].unique())
     modos = sorted(res["modo"].unique())
@@ -272,13 +278,14 @@ def graficar_tiempos(
                 label=_etiqueta_modo(modo),
             )
 
-        ax.axvline(
-            6,
-            color="#666666",
-            linestyle=":",
-            linewidth=1.1,
-            label="6 núcleos físicos",
-        )
+        if physical_cores > 0:
+            ax.axvline(
+                physical_cores,
+                color="#666666",
+                linestyle=":",
+                linewidth=1.1,
+                label=f"{physical_cores} núcleos físicos",
+            )
         ax.set_title(f"N = {nreg} registros")
         ax.set_xlabel("Procesos MPI (-np)")
         ax.set_xticks(sorted(res["workers"].unique()))
@@ -295,7 +302,9 @@ def graficar_tiempos(
     plt.close(fig)
 
 
-def graficar_speedup_eficiencia(res: pd.DataFrame, outdir: Path):
+def graficar_speedup_eficiencia(
+    res: pd.DataFrame, physical_cores: int, outdir: Path
+):
     tamanos = sorted(res["n_registros"].unique())
     modos = sorted(res["modo"].unique())
     workers_unicos = sorted(res["workers"].unique())
@@ -348,13 +357,14 @@ def graficar_speedup_eficiencia(res: pd.DataFrame, outdir: Path):
 
     ax_ef.axhline(1.0, color="k", linestyle="--", linewidth=1.0, alpha=0.6)
     for ax in (ax_sp, ax_ef):
-        ax.axvline(
-            6,
-            color="#444444",
-            linestyle=":",
-            linewidth=1.3,
-            label="Límite 6 núcleos físicos (Ryzen 5 3600)",
-        )
+        if physical_cores > 0:
+            ax.axvline(
+                physical_cores,
+                color="#444444",
+                linestyle=":",
+                linewidth=1.3,
+                label=f"{physical_cores} núcleos físicos",
+            )
         ax.set_xlabel("Procesos MPI ($p$)")
         ax.set_xticks(workers_unicos)
         ax.grid(True, alpha=0.3)
@@ -378,7 +388,9 @@ def graficar_speedup_eficiencia(res: pd.DataFrame, outdir: Path):
     plt.close(fig)
 
 
-def graficar_amdahl_gustafson_karp_flatt(res: pd.DataFrame, outdir: Path):
+def graficar_amdahl_gustafson_karp_flatt(
+    res: pd.DataFrame, physical_cores: int, outdir: Path
+):
     tamanos = sorted(res["n_registros"].unique())
     modos = sorted(res["modo"].unique())
     workers_unicos = sorted(res["workers"].unique())
@@ -474,13 +486,14 @@ def graficar_amdahl_gustafson_karp_flatt(res: pd.DataFrame, outdir: Path):
             )
 
     for ax in (ax_am, ax_kf):
-        ax.axvline(
-            6,
-            color="#444444",
-            linestyle=":",
-            linewidth=1.2,
-            label="6 núcleos físicos",
-        )
+        if physical_cores > 0:
+            ax.axvline(
+                physical_cores,
+                color="#444444",
+                linestyle=":",
+                linewidth=1.2,
+                label=f"{physical_cores} núcleos físicos",
+            )
         ax.set_xlabel("Procesos MPI ($p$)")
         ax.grid(True, alpha=0.3)
 
@@ -506,68 +519,81 @@ def graficar_amdahl_gustafson_karp_flatt(res: pd.DataFrame, outdir: Path):
     plt.close(fig)
 
 
-def graficar_comunicacion_vs_computo(res: pd.DataFrame, outdir: Path):
+def graficar_comunicacion_vs_computo(
+    res: pd.DataFrame, metrica: str, outdir: Path
+):
     """Desglose apilado de cómputo paralelo vs. comunicación MPI por tamaño N."""
-    modo_ref = (
-        "mpi_estatica"
-        if "mpi_estatica" in set(res["modo"].unique())
-        else sorted(res["modo"].unique())[0]
-    )
-    sub_modo = res[res["modo"] == modo_ref]
-    tamanos = sorted(sub_modo["n_registros"].unique())
+    modos = sorted(res["modo"].unique())
+    tamanos = sorted(res["n_registros"].unique())
+    incluir_carga = metrica != "tiempo_sin_carga_s"
 
     fig, axes = plt.subplots(
-        1,
+        len(modos),
         len(tamanos),
-        figsize=(4.9 * len(tamanos), 4.5),
+        figsize=(4.9 * len(tamanos), 4.2 * len(modos)),
         squeeze=False,
     )
-    axes = axes.ravel()
 
-    for ax, nreg in zip(axes, tamanos):
-        sub = sub_modo[sub_modo["n_registros"] == nreg].sort_values("workers")
-        x = np.arange(len(sub))
-        etiquetas = [str(int(w)) for w in sub["workers"]]
+    handles, labels = [], []
+    for fila, modo in enumerate(modos):
+        sub_modo = res[res["modo"] == modo]
+        for col, nreg in enumerate(tamanos):
+            ax = axes[fila, col]
+            sub = sub_modo[sub_modo["n_registros"] == nreg].sort_values("workers")
+            if sub.empty:
+                ax.set_visible(False)
+                continue
 
-        serial_io = sub["carga_mean"].to_numpy() + sub["prep_mean"].to_numpy()
-        computo = sub["computo_max_mean"].to_numpy()
-        comm = sub["comunicacion_mean"].to_numpy()
-        meta_eval = sub["meta_mean"].to_numpy() + sub["eval_mean"].to_numpy()
+            x = np.arange(len(sub))
+            etiquetas = [str(int(w)) for w in sub["workers"]]
 
-        ax.bar(x, serial_io, label="Carga + Preparación", color="#7f7f7f")
-        ax.bar(
-            x,
-            computo,
-            bottom=serial_io,
-            label="Cómputo paralelo (ruta crítica)",
-            color="#2ca02c",
-        )
-        ax.bar(
-            x,
-            comm,
-            bottom=serial_io + computo,
-            label="Comunicación MPI (Bcast + rec.)",
-            color="#ff7f0e",
-        )
-        ax.bar(
-            x,
-            meta_eval,
-            bottom=serial_io + computo + comm,
-            label="Meta-aprendiz + Evaluación",
-            color="#1f77b4",
-        )
+            if incluir_carga:
+                serial_io = sub["carga_mean"].to_numpy() + sub["prep_mean"].to_numpy()
+                etiqueta_serial = "Carga + Preparación"
+            else:
+                serial_io = sub["prep_mean"].to_numpy()
+                etiqueta_serial = "Preparación"
+            computo = sub["computo_max_mean"].to_numpy()
+            comm = sub["comunicacion_mean"].to_numpy()
+            meta_eval = sub["meta_mean"].to_numpy() + sub["eval_mean"].to_numpy()
 
-        ax.set_xticks(x)
-        ax.set_xticklabels(etiquetas)
-        ax.set_xlabel("Procesos MPI (-np)")
-        ax.set_title(f"N = {nreg} registros")
-        ax.grid(True, axis="y", alpha=0.3)
+            ax.bar(x, serial_io, label=etiqueta_serial, color="#7f7f7f")
+            ax.bar(
+                x,
+                computo,
+                bottom=serial_io,
+                label="Cómputo paralelo (ruta crítica)",
+                color="#2ca02c",
+            )
+            ax.bar(
+                x,
+                comm,
+                bottom=serial_io + computo,
+                label="Comunicación MPI (Bcast + rec.)",
+                color="#ff7f0e",
+            )
+            ax.bar(
+                x,
+                meta_eval,
+                bottom=serial_io + computo + comm,
+                label="Meta-aprendiz + Evaluación",
+                color="#1f77b4",
+            )
 
-    axes[0].set_ylabel("Tiempo promedio de pared [s]")
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=8.5)
+            ax.set_xticks(x)
+            ax.set_xticklabels(etiquetas)
+            ax.set_xlabel("Procesos MPI (-np)")
+            ax.set_title(f"{modo} — N = {nreg} registros")
+            ax.grid(True, axis="y", alpha=0.3)
+            if not handles:
+                handles, labels = ax.get_legend_handles_labels()
+
+        axes[fila, 0].set_ylabel("Tiempo promedio de pared [s]")
+
+    if handles:
+        fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=8.5)
     fig.suptitle(
-        f"Hito 3 ({modo_ref}): Desglose de Cómputo Paralelo vs. Comunicación MPI",
+        "Hito 3: Desglose de Cómputo Paralelo vs. Comunicación MPI",
         fontsize=11,
     )
     fig.tight_layout(rect=(0, 0.08, 1, 0.94))
@@ -580,6 +606,7 @@ def graficar_comparativa_v1_v2_v3(
     v1_stats: pd.DataFrame,
     ruta_h2: Path,
     metrica: str,
+    physical_cores: int,
     outdir: Path,
 ):
     """Compara directamente V1 secuencial, V2 memoria compartida y V3 MPI."""
@@ -704,13 +731,14 @@ def graficar_comparativa_v1_v2_v3(
         )
 
     for ax in (ax_t, ax_s):
-        ax.axvline(
-            6,
-            color="#444444",
-            linestyle=":",
-            linewidth=1.2,
-            label="6 núcleos físicos",
-        )
+        if physical_cores > 0:
+            ax.axvline(
+                physical_cores,
+                color="#444444",
+                linestyle=":",
+                linewidth=1.2,
+                label=f"{physical_cores} núcleos físicos",
+            )
         ax.set_xlabel("Workers / Procesos MPI ($p$)")
         ax.set_xticks(workers_unicos)
         ax.grid(True, alpha=0.3)
@@ -770,6 +798,12 @@ def construir_parser():
         default="tiempo_total_s",
         help="Columna de tiempo usada para Speedup/Eficiencia/Amdahl (default: tiempo_total_s).",
     )
+    parser.add_argument(
+        "--physical-cores",
+        type=int,
+        default=6,
+        help="Número de núcleos físicos para la línea vertical de referencia (0 desactiva).",
+    )
     return parser
 
 
@@ -806,12 +840,21 @@ def main():
         )
     )
 
-    graficar_tiempos(resumen, v1_stats, args.metrica_tiempo, args.outdir)
-    graficar_speedup_eficiencia(resumen, args.outdir)
-    graficar_amdahl_gustafson_karp_flatt(resumen, args.outdir)
-    graficar_comunicacion_vs_computo(resumen, args.outdir)
+    graficar_tiempos(
+        resumen, v1_stats, args.metrica_tiempo, args.physical_cores, args.outdir
+    )
+    graficar_speedup_eficiencia(resumen, args.physical_cores, args.outdir)
+    graficar_amdahl_gustafson_karp_flatt(
+        resumen, args.physical_cores, args.outdir
+    )
+    graficar_comunicacion_vs_computo(resumen, args.metrica_tiempo, args.outdir)
     graficar_comparativa_v1_v2_v3(
-        resumen, v1_stats, args.h2_input, args.metrica_tiempo, args.outdir
+        resumen,
+        v1_stats,
+        args.h2_input,
+        args.metrica_tiempo,
+        args.physical_cores,
+        args.outdir,
     )
 
 
