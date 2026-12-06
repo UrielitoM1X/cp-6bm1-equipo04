@@ -1,6 +1,6 @@
 # Hito 3 / Entrega Final — Paralelización Distribuida con MPI (`mpi4py`)
 
-Documentación técnica y guía de reproducción de la **Versión 3 (V3 — Memoria Distribuida con MPI)** del Proyecto Integrador de Cómputo Paralelo (`6BM1`, Equipo 04), tomando como línea base intacta `proyecto/V1_secuencial.py` y contrastando contra `proyecto/V2_memoria_compartida.py`.
+Documentación técnica y guía de reproducción de la **Versión 3 (V3 — Memoria Distribuida con MPI)** del Proyecto Integrador de Cómputo Paralelo (`6BM1`, Equipo 04), tomando como línea base intacta `proyecto/src/V1_secuencial.py` y contrastando contra `proyecto/src/V2_memoria_compartida.py`.
 
 ---
 
@@ -80,12 +80,14 @@ Adicionalmente, cada proceso ejecuta bajo `threadpool_limits(limits=1)` y utiliz
 
 | Archivo | Propósito |
 | :--- | :--- |
-| `V3_distribuida_mpi.py` | Implementación distribuida con `mpi4py` (`estatica` zig-zag LPT y `dinamica` Master-Worker). |
-| `benchmarks/bench_h3.py` | Benchmark reproducible ($\ge 5$ repeticiones tras calentamiento) con verificación estricta (`tol=1e-10`) frente a `V1_secuencial.py`. |
-| `graficas/plot_h3.py` | Cálculo de $\mu \pm \sigma$, Speedup $S_p$, Eficiencia $E_p$, Amdahl, Gustafson-Barsis, Karp-Flatt, desglose cómputo vs. comunicación y comparativa V1/V2/V3. |
-| `results/h3/h3_mediciones.csv` | Mediciones crudas por repetición, planificación, procesos MPI y tamaño $N$. |
-| `results/h3/h3_resumen.csv` | Tabla agregada con métricas de escalabilidad, comunicación y equivalencia numérica. |
-| `results/h3/h3_*.png`, `results/h3/comparativa_v1_v2_v3.png` | Gráficas finales para el reporte PDF y la defensa oral. |
+| `src/V3_distribuida_mpi.py` | Implementación distribuida con `mpi4py` (`estatica` zig-zag LPT y `dinamica` Master-Worker). |
+| `scripts/bench_h3.py` | Benchmark reproducible ($\ge 5$ repeticiones tras calentamiento) con verificación estricta (`tol=1e-10`) frente a `V1_secuencial.py`. |
+| `scripts/plot_h3.py` | Cálculo de $\mu \pm \sigma$, Speedup $S_p$, Eficiencia $E_p$, Amdahl, Gustafson-Barsis, Karp-Flatt, desglose cómputo vs. comunicación y comparativa V1/V2/V3. |
+| `scripts/roofline_h3.py` | Generación de la gráfica del Modelo Roofline para AMD Ryzen 5 3600. |
+| `results/h3_mediciones.csv` | Mediciones crudas por repetición, planificación, procesos MPI y tamaño $N$. |
+| `results/h3_resumen.csv` | Tabla agregada con métricas de escalabilidad, comunicación y equivalencia numérica. |
+| `results/h3_*.png`, `results/comparativa_v1_v2_v3.png` | Gráficas finales para el reporte PDF y la defensa oral. |
+| `Reporte_Proyecto.pdf` | Reporte final completo del proyecto integrador (V1, V2, V3 y Modelo Roofline). |
 
 ---
 
@@ -97,13 +99,13 @@ Ejecutar desde la raíz del repositorio (`cp-6bm1-equipo04/`):
 
 ```bash
 # Planificación estática zig-zag LPT con 6 procesos MPI (núcleos físicos)
-mpirun -np 6 python3 proyecto/V3_distribuida_mpi.py --planificacion estatica --n-registros 3000 --data dataset/train.csv
+mpirun -np 6 python3 proyecto/src/V3_distribuida_mpi.py --planificacion estatica --n-registros 3000 --data dataset/train.csv
 
 # Planificación dinámica Master-Worker con 6 procesos MPI
-mpirun -np 6 python3 proyecto/V3_distribuida_mpi.py --planificacion dinamica --n-registros 3000 --data dataset/train.csv
+mpirun -np 6 python3 proyecto/src/V3_distribuida_mpi.py --planificacion dinamica --n-registros 3000 --data dataset/train.csv
 
 # Con 12 procesos (SMT / oversubscribe en OpenMPI)
-mpirun --oversubscribe -np 12 python3 proyecto/V3_distribuida_mpi.py --planificacion estatica --n-registros 3000 --data dataset/train.csv
+mpirun --oversubscribe -np 12 python3 proyecto/src/V3_distribuida_mpi.py --planificacion estatica --n-registros 3000 --data dataset/train.csv
 ```
 
 *(Opcional multi-nodo: añadir `--hostfile hosts.txt` a `mpirun` o a `benchmarks/bench_h3.py` si se ejecuta sobre más de una máquina conectada por SSH).*
@@ -163,7 +165,7 @@ python3 proyecto/benchmarks/bench_h3.py \
   --out proyecto/results/h3_escala_grande.csv
 
 # O ejecución directa puntual con mpirun (sin sobrescribir CSVs de resultados)
-mpirun -np 6 python3 proyecto/V3_distribuida_mpi.py \
+mpirun -np 6 python3 proyecto/src/V3_distribuida_mpi.py \
   --planificacion estatica \
   --n-registros 20000 \
   --data dataset/train.csv

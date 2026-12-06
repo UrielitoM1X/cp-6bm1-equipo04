@@ -19,11 +19,12 @@ from pathlib import Path
 
 import numpy as np
 
-DIR_BENCH = Path(__file__).resolve().parent
-DIR_PROYECTO = DIR_BENCH.parent
-for _ruta_sys in (str(DIR_BENCH), str(DIR_PROYECTO)):
-    if _ruta_sys not in sys.path:
-        sys.path.insert(0, _ruta_sys)
+DIR_SCRIPTS = Path(__file__).resolve().parent
+DIR_PROYECTO = DIR_SCRIPTS.parent
+DIR_SRC = DIR_PROYECTO / "src"
+for ruta_dir in (DIR_SCRIPTS, DIR_SRC):
+    if str(ruta_dir) not in sys.path:
+        sys.path.insert(0, str(ruta_dir))
 
 import V2_memoria_compartida as v2  # noqa: E402
 import bench_h2 as bh2  # noqa: E402
@@ -138,7 +139,7 @@ def ejecutar_bloque_v3_mpi(
     ruta_ref_npz,
     tol,
 ):
-    script_v3 = DIR_PROYECTO / "V3_distribuida_mpi.py"
+    script_v3 = DIR_SRC / "V3_distribuida_mpi.py"
     if not script_v3.is_file():
         raise FileNotFoundError(f"No se encontró {script_v3}")
 
