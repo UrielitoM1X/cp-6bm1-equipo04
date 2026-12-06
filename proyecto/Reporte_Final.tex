@@ -1,0 +1,568 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage[margin=1.65cm,top=1.55cm,bottom=1.55cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\titlespacing*{\section}{0pt}{0.95em}{0.32em}
+\titlespacing*{\subsection}{0pt}{0.7em}{0.22em}
+
+\definecolor{ipnGuinda}{HTML}{6C1D45}
+\definecolor{escomAzul}{HTML}{1B4F72}
+\definecolor{grisTexto}{HTML}{333333}
+\definecolor{grisFondo}{HTML}{F7F8FA}
+\definecolor{verdeOk}{HTML}{1E8449}
+\definecolor{naranjaWarn}{HTML}{D35400}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=escomAzul,
+  urlcolor=escomAzul,
+  citecolor=escomAzul,
+  pdftitle={Proyecto Integrador - Paralelización de Stacking Ensemble (V1, V2 y V3 MPI)},
+  pdfauthor={Dimas González Santiago, Mendieta Mondragón Cristian Enrique, Miranda Ferreyra Uriel}
+}
+
+\setlength{\parskip}{0.32em}
+\setlength{\parindent}{0pt}
+\emergencystretch=1.8em
+\pagestyle{plain}
+
+\begin{document}
+
+% ============================================================================
+% PORTADA DE PÁGINA COMPLETA (DISTRIBUCIÓN ESTILO PRÁCTICA 1)
+% ============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+
+% Encabezado con logos IPN (izquierda) y ESCOM (derecha)
+\noindent
+\begin{minipage}[c]{0.17\textwidth}
+  \centering
+  \includegraphics[width=2.45cm]{assets/logo_ipn.png}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.64\textwidth}
+  \centering
+  {\Large\bfseries\underline{INSTITUTO POLITÉCNICO NACIONAL}}\\[1.1em]
+  {\large\bfseries ESCUELA SUPERIOR DE CÓMPUTO}\\[0.85em]
+  {\normalsize\bfseries Ingeniería en Inteligencia Artificial}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.17\textwidth}
+  \centering
+  \includegraphics[width=2.75cm]{assets/logo_escom.png}
+\end{minipage}
+
+\vspace{2.4em}
+
+\begin{center}
+  {\normalsize \textbf{ACADEMIA:} Sistemas Distribuidos}\\[0.9em]
+  {\normalsize \textbf{MATERIA:} ``Cómputo Paralelo''}\\[0.9em]
+  {\normalsize \textbf{GRUPO:} 6BM1 \quad $\cdot$ \quad \textbf{SEMESTRE:} 27/1}\\[2.0em]
+
+  {\large\bfseries PROYECTO INTEGRADOR — REPORTE FINAL}\\[0.8em]
+  \rule{0.9\textwidth}{0.9pt}\\[0.7em]
+  {\Large\bfseries\itshape Paralelización de un Ensamble por Apilamiento (Stacking)\\
+  en Memoria Compartida y Memoria Distribuida con MPI}\\[0.5em]
+  {\normalsize\itshape Versión Secuencial (V1), Memoria Compartida (V2), Memoria Distribuida MPI (V3),\\
+  Leyes de Rendimiento y Modelo Roofline}\\[0.55em]
+  \rule{0.9\textwidth}{0.9pt}\\[2.2em]
+
+  {\normalsize\bfseries PRESENTA (EQUIPO 04):}\\[1.0em]
+  \begin{tabular}{@{}lcl@{}}
+    Dimas González Santiago & -- & 2024631046 \quad (\texttt{linkgamer10700}) \\[0.45em]
+    Mendieta Mondragón Cristian Enrique & -- & 2024630811 \quad (\texttt{Cr1st1an703}) \\[0.45em]
+    Miranda Ferreyra Uriel & -- & 2024630834 \quad (\texttt{UrielitoM1X}) \\
+  \end{tabular}
+
+  \vspace{2.6em}
+  {\normalsize \textbf{PLAN:} 2020}\\[0.9em]
+  {\normalsize \textbf{FECHA:} \colorbox{grisFondo}{7 dic 2026}}\\[0.9em]
+  {\normalsize \textbf{Profesor de Materia:} Rodrigo Ojeda Santillan}\\[2.4em]
+
+  \vfill
+  \rule{\textwidth}{0.5pt}\\[0.45em]
+  {\small \textbf{Repositorio:} \texttt{cp-6bm1-equipo04} \quad|\quad \textbf{Hardware:} AMD Ryzen 5 3600 (6C/12T) $\cdot$ 31 GiB RAM $\cdot$ Ubuntu 24.04.5 LTS}
+\end{center}
+\end{titlepage}
+
+\setcounter{page}{2}
+
+% ============================================================================
+% RESUMEN
+% ============================================================================
+\noindent\colorbox{grisFondo}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep}
+\small
+\textbf{Resumen.} Este reporte documenta el diseño, la implementación y las pruebas de rendimiento de tres versiones de un clasificador binario con \textit{Stacking Ensemble} (\texttt{RandomForest}, \texttt{SVC-RBF} y \texttt{XGBoost hist} combinados con \texttt{LogisticRegression}) sobre el conjunto de datos bancario \textit{Santander Customer Transaction Prediction}. A partir de una versión secuencial de referencia (\textbf{V1}, $15.47\text{ s}$ con $N=3000$), aplicamos el método de Ian Foster para dividir el trabajo en 12 tareas independientes ordenadas por tiempo estimado (\textit{Longest Processing Time first}, LPT). Esta idea se llevó a memoria compartida (\textbf{V2}: procesos con \texttt{SharedMemory} POSIX e hilos con \texttt{ThreadPoolExecutor}) y a memoria distribuida (\textbf{V3}: \texttt{mpi4py} con envío de datos sin \textit{pickle} usando \texttt{MPI\_Bcast}, probando reparto estático zig-zag LPT y dinámico \textit{Master-Worker}). Todas las corridas ($\ge 5$ repeticiones después de calentamiento) dieron exactamente los mismos resultados que V1 ($\max|\Delta p| \le 2.29\times 10^{-14}$, mismos \texttt{ROC-AUC}, exactitud y matriz de confusión). Para $N=3000$ usando los 6 núcleos físicos, V2 logró una aceleración máxima de \textbf{3.37$\times$} ($4.60\text{ s}$) y V3 MPI dinámica alcanzó \textbf{3.32$\times$} ($4.63\text{ s}$), con menos de $10\text{ ms}$ de comunicación MPI ($<0.2\%$ del tiempo total). El análisis con Amdahl, Gustafson-Barsis, Karp-Flatt y el Modelo Roofline muestra que los límites reales son el desbalance entre modelos con distintos tiempos, el comportamiento \textit{memory/latency-bound} de los modelos base y la saturación de la caché L3 (32 MiB) y los hilos SMT al pasar de 6 núcleos físicos.
+\end{minipage}%
+}
+
+% ============================================================================
+% 1. INTRODUCCIÓN Y PROBLEMA
+% ============================================================================
+\section{Introducción y Definición del Problema}
+
+Un ensamble por apilamiento (\textit{Stacking Ensemble}) junta varios modelos de aprendizaje automático distintos y usa un modelo final (meta-aprendiz) para combinar sus salidas y mejorar la predicción en datos tabulares con muchas columnas. El problema es que entrenar este esquema tarda bastante, ya que cada modelo base debe entrenarse y evaluarse varias veces mediante validación cruzada de $K$ pliegues para generar predicciones fuera de muestra (\textit{Out-Of-Fold}, OOF), además de reentrenarse con todos los datos de entrenamiento para predecir sobre el conjunto de prueba.
+
+En este proyecto trabajamos con la clasificación binaria de transacciones bancarias del conjunto \textit{Santander Customer Transaction Prediction} (\texttt{dataset/train.csv}), que contiene $200{,}000$ registros, $200$ variables numéricas (\texttt{var\_0} a \texttt{var\_199}), el identificador \texttt{ID\_code} y la etiqueta binaria desbalanceada \texttt{target} ($\approx 10\%$ de casos positivos). El ensamble usa tres modelos base distintos y un meta-aprendiz:
+\begin{enumerate}
+  \item \textbf{Random Forest:} \texttt{RandomForestClassifier(n\_estimators=100, n\_jobs=1, random\_state=42)}, produce probabilidades con \texttt{predict\_proba[:, 1]}.
+  \item \textbf{Máquina de Vectores de Soporte (SVM):} tubería \texttt{StandardScaler()} + \texttt{SVC(kernel="rbf")}, produce puntajes continuos con \texttt{decision\_function}.
+  \item \textbf{XGBoost:} \texttt{XGBClassifier} con \texttt{n\_estimators=100}, \texttt{n\_jobs=1}, \texttt{tree\_method="hist"}, \texttt{random\_state=42} y \texttt{eval\_metric="logloss"}; produce probabilidades con \texttt{predict\_proba[:, 1]}.
+  \item \textbf{Meta-aprendiz (Nivel 1):} \texttt{LogisticRegression(max\_iter=1000, random\_state=42)}, que se entrena con las predicciones OOF \texttt{meta\_train} ($N_{\text{train}}\times 3$) y se evalúa sobre \texttt{meta\_test} ($N_{\text{test}}\times 3$) midiendo \texttt{ROC-AUC}, exactitud y matriz de confusión.
+\end{enumerate}
+
+Al medir por etapas la versión secuencial \texttt{V1\_secuencial.py} (con $K=3$ pliegues estratificados y división $80\%/20\%$), comprobamos que los tres modelos base se llevan entre el \textbf{87.3\%} ($N=1000$, $4.05\text{ s}$ de $4.65\text{ s}$) y el \textbf{96.2\%} ($N=3000$, $14.88\text{ s}$ de $15.47\text{ s}$) del tiempo total. En cambio, leer el archivo CSV ($\approx 0.42\text{ s}$), preparar los datos ($\approx 0.16\text{ s}$), entrenar el meta-aprendiz ($\approx 0.004\text{ s}$) y evaluar ($\approx 0.003\text{ s}$) toman muy poco tiempo. Por eso, toda la paralelización se concentró en los modelos base y sus pliegues OOF.
+
+% ============================================================================
+% 2. DISEÑO CON EL MÉTODO DE FOSTER
+% ============================================================================
+\section{Diseño Paralelo con el Método de Foster}
+
+Para planear cómo dividir y repartir el trabajo seguimos las cuatro etapas del método de Ian Foster (\textit{PCAM}: Particionamiento, Comunicación, Aglomeración y Mapeo). Así pasamos de la idea inicial de 3 tareas grandes del Hito 1 a un reparto más fino de 12 tareas independientes para los Hitos 2 y 3.
+
+\subsection{Particionamiento}
+Cada modelo base y cada pliegue de validación cruzada se puede entrenar sin esperar a los demás. Por eso dividimos la parte pesada en \textbf{12 tareas independientes}:
+\begin{itemize}
+  \item \textbf{9 tareas OOF} ($3\text{ modelos}\times 3\text{ pliegues}$): entrenan con el $66.7\%$ de \texttt{X\_train} y escriben sus predicciones en las filas y columna correspondientes de \texttt{meta\_train}.
+  \item \textbf{3 tareas finales} ($1\text{ por modelo}$): entrenan con el $100\%$ de \texttt{X\_train} y predicen sobre \texttt{X\_test} para llenar cada columna de \texttt{meta\_test}.
+\end{itemize}
+Además, tanto V2 como V3 mantienen la opción \texttt{--agrupacion modelos} (3 tareas grandes, una por modelo) para comparar en vivo la idea del Hito 1 contra la división en 12 tareas.
+
+\subsection{Comunicación}
+Todas las tareas leen los mismos datos de entrada (\texttt{X\_train}, \texttt{X\_test}, \texttt{y\_train}) sin modificarlos y devuelven vectores de predicción pequeños ($\le 6.4\text{ KB}$ en \texttt{float64} para $N=3000$). Solo hace falta esperar en una \textbf{barrera global} antes de entrenar el meta-aprendiz \texttt{LogisticRegression}. La diferencia entre V2 y V3 está en cómo se mueven los datos:
+\begin{itemize}
+  \item \textbf{V2 (Memoria compartida):} con procesos, el programa padre copia \texttt{X\_train}, \texttt{X\_test} e \texttt{y\_train} una sola vez en memoria compartida POSIX (\texttt{multiprocessing.shared\_memory.SharedMemory}) en modo solo lectura (\texttt{write=False}), evitando serializar con \texttt{pickle} el \texttt{DataFrame} en cada tarea. Con hilos, todos los trabajadores leen directo de la misma memoria sin copiar nada.
+  \item \textbf{V3 (Memoria distribuida MPI):} solo el proceso \texttt{rank 0} lee el CSV y crea los pliegues; después manda metadatos pequeños con \texttt{comm.bcast} y envía los arreglos contiguos de NumPy usando \texttt{comm.Bcast} (sin \textit{pickle}). Cuando terminan, cada proceso regresa únicamente su vector de puntuaciones por \texttt{comm.gather} o por mensajes \texttt{comm.send}/\texttt{comm.recv}.
+\end{itemize}
+
+\subsection{Aglomeración y Mapeo}
+Con solo 3 tareas grandes no se pueden aprovechar más de 3 núcleos, dejando sin usar la mitad de los 6 núcleos físicos del AMD Ryzen 5 3600. Juntar el trabajo al nivel de tarea individual (12 tareas) da suficiente paralelismo para ocupar los 6 núcleos físicos y probar hasta 12 hilos SMT, sin tocar el código interno de \texttt{scikit-learn} ni \texttt{XGBoost}, lo cual asegura obtener exactamente los mismos números que V1.
+
+Como las 12 tareas no duran lo mismo (los ajustes finales usan $100\%$ de \texttt{X\_train} contra $66.7\%$ en los pliegues, y cada modelo tiene distinto costo), ordenamos las tareas con \textbf{LPT} (\textit{Longest Processing Time first}): primero los entrenamientos finales y los modelos más pesados (\texttt{RandomForest} $\to$ \texttt{XGBoost} $\to$ \texttt{SVM} para $N<12{,}000$; y \texttt{SVM} primero desde $N\ge 12{,}000$). En V3 MPI probamos dos formas de repartirlas:
+\begin{enumerate}
+  \item \textbf{Estática zig-zag LPT (\texttt{mpi\_estatica}):} reparte las 12 tareas en zig-zag ($0,1,\dots,P-1,P-1,\dots,0$) entre \emph{todos} los procesos $0\dots P-1$, combinando tareas pesadas con ligeras para que \texttt{rank 0} también trabaje.
+  \item \textbf{Dinámica \textit{Master-Worker} (\texttt{mpi\_dinamica}):} \texttt{rank 0} entrega tareas conforme se desocupan los procesos $1\dots P-1$ usando \texttt{MPI.ANY\_SOURCE} y etiquetas (\texttt{TAG\_TAREA}, \texttt{TAG\_RESULTADO}, \texttt{TAG\_FIN}), ajustándose al tiempo real de cada tarea.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.97\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.52cm and 0.65cm,
+  box/.style={rectangle, rounded corners=3pt, draw=escomAzul, fill=grisFondo, thick, align=center, font=\footnotesize, minimum height=0.70cm, inner sep=4pt},
+  task/.style={rectangle, rounded corners=2pt, draw=verdeOk, fill=verdeOk!10, thick, align=center, font=\scriptsize, minimum width=2.7cm, minimum height=0.62cm},
+  comm/.style={rectangle, rounded corners=2pt, draw=naranjaWarn, fill=naranjaWarn!10, thick, align=center, font=\scriptsize, minimum height=0.60cm, inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, color=grisTexto}
+]
+  \node[box, minimum width=12.2cm] (io) {\textbf{Fase Serial Inicial (Rank 0 / Proceso Padre):} Carga \texttt{train.csv} $\to$ Muestreo estratificado ($N$, semilla 42) $\to$ Split 80/20 $\to$ \texttt{StratifiedKFold(3)}};
+  \node[comm, below=0.42cm of io, minimum width=12.2cm] (dist) {\textbf{Distribución sin \textit{pickle}:} \quad V2: \texttt{SharedMemory} POSIX / arreglos en RAM \quad|\quad V3: \texttt{MPI\_Bcast} (buffers \texttt{float64}/\texttt{int64})};
+
+  \node[task, below left=0.50cm and -2.6cm of dist] (t1) {\textbf{Random Forest (4 tareas)}\\1 Final (100\%) + 3 OOF (66.7\%)};
+  \node[task, below=0.50cm of dist] (t2) {\textbf{XGBoost hist (4 tareas)}\\1 Final (100\%) + 3 OOF (66.7\%)};
+  \node[task, below right=0.50cm and -2.6cm of dist] (t3) {\textbf{SVM RBF (4 tareas)}\\1 Final (100\%) + 3 OOF (66.7\%)};
+
+  \node[comm, below=0.50cm of t2, minimum width=12.2cm] (bar) {\textbf{Barrera Global y Recolección:} \quad V2: \texttt{Future.result()} \quad|\quad V3: \texttt{MPI\_Gather} (estática) o \texttt{Recv(ANY\_SOURCE)} (dinámica)};
+  \node[box, below=0.42cm of bar, minimum width=12.2cm] (meta) {\textbf{Fase Serial Final (Rank 0):} Armado \texttt{meta\_train}/\texttt{meta\_test} $\to$ \texttt{LogisticRegression} $\to$ \texttt{ROC-AUC}, Exactitud, Matriz de Confusión};
+
+  \draw[arr] (io) -- (dist);
+  \draw[arr] (dist.south) -- ++(0,-0.16) -| (t1.north);
+  \draw[arr] (dist.south) -- (t2.north);
+  \draw[arr] (dist.south) -- ++(0,-0.16) -| (t3.north);
+  \draw[arr] (t1.south) |- ([yshift=0.16cm]bar.north) -- (bar.north);
+  \draw[arr] (t2.south) -- (bar.north);
+  \draw[arr] (t3.south) |- ([yshift=0.16cm]bar.north) -- (bar.north);
+  \draw[arr] (bar) -- (meta);
+\end{tikzpicture}%
+}
+\caption{Diseño paralelo siguiendo el método de Foster (12 tareas independientes con prioridad LPT) usado en V2 (memoria compartida) y V3 (memoria distribuida MPI).}
+\label{fig:foster}
+\end{figure}
+
+% ============================================================================
+% 3. IMPLEMENTACIONES V1, V2 Y V3
+% ============================================================================
+\section{Implementaciones V1, V2 y V3}
+
+Un detalle muy importante en Python numérico es evitar que las librerías lancen hilos por su cuenta (\textit{oversubscription}). OpenBLAS, OpenMP, MKL, NumExpr y XGBoost suelen usar varios hilos automáticamente, lo que arruinaría la línea base secuencial y crearía pelea por CPU entre trabajadores en V2 y V3. Para controlarlo, los tres scripts fijan \emph{antes} de importar NumPy o los modelos las variables \texttt{OMP\_NUM\_THREADS=1}, \texttt{OPENBLAS\_NUM\_THREADS=1}, \texttt{MKL\_NUM\_THREADS=1} y \texttt{NUMEXPR\_NUM\_THREADS=1}, aplican \texttt{threadpool\_limits(limits=1)} y dejan \texttt{n\_jobs=1} en \texttt{RandomForestClassifier} y \texttt{XGBClassifier}.
+
+\subsection{V1 — Línea Base Secuencial (\texttt{proyecto/V1\_secuencial.py})}
+Corre uno tras otro los 3 modelos base en orden fijo (\texttt{["Random Forest", "SVM", "XGBoost"]}). Para cada modelo entrena los 3 pliegues OOF clonando la plantilla con \texttt{sklearn.base.clone}, después reentrena con todo \texttt{X\_train} y predice \texttt{X\_test}. Al final entrena \texttt{LogisticRegression} e imprime las métricas y los tiempos de cada parte. Este archivo no se modificó para usarlo siempre como referencia exacta de corrección.
+
+\subsection{V2 — Memoria Compartida en CPU (\texttt{proyecto/V2\_memoria\_compartida.py})}
+Ofrece dos modos con la bandera \texttt{--modo}:
+\begin{itemize}
+  \item \textbf{\texttt{processes}:} usa \texttt{ProcessPoolExecutor} junto con \texttt{SharedMemory} POSIX. Al iniciar cada proceso (función \texttt{\_inicializar\_worker\_proceso}), se conecta a los bloques compartidos en solo lectura (\texttt{setflags(write=False)}), arma vistas de \texttt{DataFrame} sin copiar datos (\texttt{copy=False}) y libera la memoria al terminar con \texttt{atexit} y \texttt{finally} (\texttt{close()} y \texttt{unlink()}).
+  \item \textbf{\texttt{threads}:} usa \texttt{ThreadPoolExecutor} compartiendo los arreglos NumPy directamente en el mismo espacio de memoria; funciona bien porque los núcleos en C/C++/Cython de \texttt{RandomForest}, \texttt{libsvm} y \texttt{XGBoost hist} liberan el GIL de Python.
+\end{itemize}
+
+\subsection{V3 — Memoria Distribuida con MPI (\texttt{proyecto/V3\_distribuida\_mpi.py})}
+Lleva el mismo algoritmo determinista a \texttt{mpi4py} (\texttt{MPI.COMM\_WORLD}) para ejecutarse con \texttt{mpirun -np P} en uno o varios equipos (\texttt{--hostfile}). Sus puntos principales son:
+\begin{itemize}
+  \item \textbf{Envío de datos sin \textit{pickle}:} \texttt{rank 0} convierte \texttt{X\_train} y \texttt{X\_test} a \texttt{float64} contiguo y \texttt{y\_train} a \texttt{int64} contiguo, comparte dimensiones y columnas con \texttt{comm.bcast} y envía las matrices directamente con \texttt{comm.Bcast}.
+  \item \textbf{Medición separada de comunicación y balanceo:} registra aparte \texttt{tiempo\_broadcast\_s} (con \texttt{comm.Barrier()}), \texttt{tiempo\_computo\_}\allowbreak\texttt{max\_s} (tiempo del trabajador más lento), \texttt{tiempo\_acumulacion} local en \texttt{rank 0}, el tiempo de comunicación y espera MPI ($\text{Bcast} + \max(0, T_{\text{fase}} - T_{\text{comp,max}})$) y el desbalance de carga $D = (T_{\text{comp,max}} - T_{\text{comp,min}}) / T_{\text{comp,max}}$.
+  \item \textbf{Manejo limpio de errores en validación:} si la comparación contra V1 falla en \texttt{rank 0}, el error se comparte con \texttt{comm.bcast} y se llama a \texttt{comm.Abort(1)} en corridas con varios procesos, evitando que los demás rangos queden colgados en una barrera.
+\end{itemize}
+
+\subsection{Por qué elegimos MPI en CPU en lugar de GPU para V3}
+Aunque el servidor compartido tiene una tarjeta NVIDIA GeForce RTX 3060 Ti (CUDA 13.0), elegimos \textbf{MPI en CPU} por tres motivos prácticos y técnicos:
+\begin{enumerate}
+  \item \textbf{Mantener exactamente los mismos resultados que V1:} \texttt{scikit-learn} no corre en GPU. Cambiar \texttt{RandomForest} y \texttt{SVC} por librerías CUDA (como RAPIDS cuML) o pasar \texttt{XGBoost} a \texttt{device="cuda"} modifica los algoritmos de partición (histogramas en \texttt{float32}, sumas atómicas en distinto orden y otros generadores aleatorios), por lo que ya no coinciden \texttt{meta\_train}, \texttt{meta\_test} ni la matriz de confusión con V1.
+  \item \textbf{Tamaño de datos del \textit{benchmark}:} con $N=1000\text{--}3000$ ($2400\times 200$ filas de entrenamiento), el tiempo de arrancar CUDA, copiar datos por PCIe y lanzar muchos \textit{kernels} chicos por árbol quita gran parte de la ventaja de la GPU; la GPU solo conviene a escalas mucho mayores ($N \ge 30{,}000\text{--}200{,}000$), donde \texttt{SVC(rbf)} $O(N^2\text{--}N^3)$ tarda demasiado en CPU.
+  \item \textbf{Comparación justa de modelos paralelos:} con MPI podemos comparar directamente memoria compartida (V2) contra memoria distribuida por paso de mensajes (V3) sobre el mismo procesador, los mismos modelos y la misma línea base V1.
+\end{enumerate}
+
+% ============================================================================
+% 4. METODOLOGÍA EXPERIMENTAL
+% ============================================================================
+\section{Metodología Experimental}
+
+Todas las pruebas de V1, V2 y V3 corrieron en el servidor privado compartido del equipo (accedido por Tailscale y SSH) para que el hardware fuera idéntico en todas las comparaciones. La Tabla~\ref{tab:hardware} resume el equipo y las versiones utilizadas.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Especificaciones del servidor compartido y versiones de software.}
+\label{tab:hardware}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Componente} & \textbf{Especificación verificada} \\
+\midrule
+Procesador (CPU) & AMD Ryzen 5 3600 (Zen 2, 6 núcleos físicos / 12 hilos lógicos SMT) \\
+Frecuencias / Extensiones & Base reportada OS: 2.20 GHz (nominal 3.60 GHz) · Turbo máx.: 4.20 GHz · AVX, AVX2, FMA, SSE4\_2 \\
+Cachés & L1d: 192 KiB (6$\times$32 KiB) · L2: 3 MiB (6$\times$512 KiB) · L3: 32 MiB (2$\times$16 MiB CCX) \\
+Memoria RAM & 31 GiB DDR4 (28 GiB libres durante las pruebas) \\
+Sistema operativo y compilador & Ubuntu 24.04.5 LTS · \texttt{gcc 13.3.0} · gobernador \texttt{schedutil} (sin cargas pesadas en segundo plano) \\
+Entorno Python y MPI & Python 3.10.12 · NumPy 2.2.6 (OpenBLAS 0.3.29) · \texttt{pandas}, \texttt{scikit-learn}, \texttt{xgboost}, \texttt{threadpoolctl}, \texttt{matplotlib}, \texttt{mpi4py} + OpenMPI (\texttt{mpirun}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Protocolo de medición y verificación (\texttt{bench\_h2.py} y \texttt{bench\_h3.py}):}
+\begin{itemize}
+  \item \textbf{Tamaños probados:} $N \in \{1000, 2000, 3000\}$ registros elegidos de forma estratificada (\texttt{random\_state=42}), manteniendo el mismo balance de clases del dataset Santander.
+  \item \textbf{Cantidad de trabajadores / procesos:} $p \in \{1, 2, 3, 4, 6, 12\}$, cubriendo desde 1 proceso hasta los 6 núcleos físicos y los 12 hilos lógicos SMT (con \texttt{--oversubscribe} detectado automáticamente por \texttt{bench\_h3.py} para OpenMPI).
+  \item \textbf{Repeticiones:} 1 corrida de calentamiento descartada más \textbf{5 repeticiones medidas} con \texttt{time.perf\_counter()}, reportando promedio $\mu$, desviación estándar $\sigma$ (\texttt{ddof=1}) e incertidumbre del \textit{speedup}.
+  \item \textbf{Chequeo de corrección:} primero se corre \texttt{V1\_secuencial.py} sin modificar como subproceso, y en cada repetición de V2 y V3 se revisa que \texttt{meta\_train}, \texttt{meta\_test}, probabilidades, \texttt{ROC-AUC} y exactitud no difieran en más de \texttt{tol=1e-10}, y que las predicciones y la matriz de confusión sean idénticas.
+\end{itemize}
+
+% ============================================================================
+% 5. RESULTADOS EXPERIMENTALES
+% ============================================================================
+\section{Resultados Experimentales (V1, V2 y V3)}
+
+\subsection{Verificación de Resultados frente a V1}
+Todas las corridas medidas (180 de V2 en \texttt{h2\_mediciones.csv} y 180 de V3 en \texttt{h3\_mediciones.csv}) pasaron la verificación (\texttt{verificado\_v1 = True}). Como muestra la Tabla~\ref{tab:correccion}, las diferencias máximas son solo ruido mínimo de punto flotante ($\sim 10^{-14}$), manteniendo exactamente las mismas métricas y matrices de confusión que V1.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Comparación de resultados de V2 y V3 frente a la versión secuencial V1.}
+\label{tab:correccion}
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+\textbf{$N$} & \textbf{Entrenamiento / Prueba} & \textbf{ROC-AUC (V1=V2=V3)} & \textbf{Exactitud} & \textbf{$\max|\Delta p|$} & \textbf{Matriz igual} & \textbf{Estado} \\
+\midrule
+1000 & 800 / 200 & 0.819722 & 0.9050 & $5.829\times 10^{-15}$ & Sí & \textcolor{verdeOk}{\textbf{Aprobado}} \\
+2000 & 1600 / 400 & 0.818750 & 0.9075 & $1.482\times 10^{-14}$ & Sí & \textcolor{verdeOk}{\textbf{Aprobado}} \\
+3000 & 2400 / 600 & 0.855185 & 0.9200 & $2.287\times 10^{-14}$ & Sí & \textcolor{verdeOk}{\textbf{Aprobado}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tiempos, Speedup y Eficiencia de V2 y V3}
+La Tabla~\ref{tab:resumen_n3000} muestra todas las métricas obtenidas para $N=3000$ (tiempo total de pared, incluyendo la carga del CSV), y la Tabla~\ref{tab:resumen_tamanos} resume el mejor punto ($p=6$ núcleos físicos) para los tres tamaños $N \in \{1000, 2000, 3000\}$.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Resultados detallados para $N=3000$ registros ($\mu \pm \sigma$ en 5 repeticiones; $T_{V1}=15.469\pm 0.045\text{ s}$ en H2 y $15.361\pm 0.035\text{ s}$ en H3).}
+\label{tab:resumen_n3000}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Variante / Modo} & \textbf{$p$} & \textbf{$T$ [s]} & \textbf{$S_p$} & \textbf{$E_p$} & \textbf{$e_p$ (K--F)} & \textbf{Carga [s]} & \textbf{Comm [ms]} & \textbf{Desb. $D$} \\
+\midrule
+V2 \texttt{processes} (SHM) & 1 & $15.514 \pm 0.055$ & 1.00 & 1.00 & --- & 0.432 & --- & --- \\
+V2 \texttt{processes} (SHM) & 2 & $8.242 \pm 0.039$ & 1.88 & 0.94 & 0.066 & 0.431 & --- & --- \\
+V2 \texttt{processes} (SHM) & 3 & $5.953 \pm 0.035$ & 2.60 & 0.87 & 0.077 & 0.428 & --- & --- \\
+V2 \texttt{processes} (SHM) & 4 & $4.882 \pm 0.030$ & 3.17 & 0.79 & 0.087 & 0.429 & --- & --- \\
+V2 \texttt{processes} (SHM) & \textbf{6} & $\mathbf{4.596 \pm 0.044}$ & \textbf{3.37} & \textbf{0.56} & \textbf{0.157} & 0.433 & --- & --- \\
+V2 \texttt{processes} (SHM) & 12 & $4.929 \pm 0.091$ & 3.14 & 0.26 & 0.257 & 0.443 & --- & --- \\
+\midrule
+V2 \texttt{threads} & 1 & $15.479 \pm 0.024$ & 1.00 & 1.00 & --- & 0.429 & --- & --- \\
+V2 \texttt{threads} & 2 & $8.156 \pm 0.024$ & 1.90 & 0.95 & 0.054 & 0.414 & --- & --- \\
+V2 \texttt{threads} & 4 & $4.868 \pm 0.015$ & 3.18 & 0.79 & 0.086 & 0.417 & --- & --- \\
+V2 \texttt{threads} & \textbf{6} & $\mathbf{4.667 \pm 0.034}$ & \textbf{3.31} & \textbf{0.55} & \textbf{0.162} & 0.431 & --- & --- \\
+V2 \texttt{threads} & 12 & $4.866 \pm 0.072$ & 3.18 & 0.26 & 0.252 & 0.414 & --- & --- \\
+\midrule
+V3 \texttt{mpi\_estatica} & 1 & $16.026 \pm 0.065$ & 0.96 & 0.96 & --- & 1.177 & 0.41 & 0.0\% \\
+V3 \texttt{mpi\_estatica} & 2 & $9.780 \pm 0.009$ & 1.57 & 0.79 & 0.273 & 1.195 & 2.72 & 23.4\% \\
+V3 \texttt{mpi\_estatica} & 3 & $6.469 \pm 0.030$ & 2.37 & 0.79 & 0.132 & 0.492 & 2.20 & 21.2\% \\
+V3 \texttt{mpi\_estatica} & 4 & $5.714 \pm 0.005$ & 2.69 & 0.67 & 0.163 & 0.506 & 4.07 & 34.7\% \\
+V3 \texttt{mpi\_estatica} & \textbf{6} & $\mathbf{4.818 \pm 0.045}$ & \textbf{3.19} & \textbf{0.53} & \textbf{0.176} & 0.545 & 5.07 & 51.4\% \\
+V3 \texttt{mpi\_estatica} & 12 & $5.685 \pm 0.078$ & 2.70 & 0.23 & 0.313 & 0.688 & 9.34 & 93.7\% \\
+\midrule
+V3 \texttt{mpi\_dinamica} & 1 & $16.157 \pm 0.067$ & 0.95 & 0.95 & --- & 1.186 & 0.07 & 0.0\% \\
+V3 \texttt{mpi\_dinamica} & 2 & $16.120 \pm 0.020$ & 0.95 & 0.48 & 1.099 & 1.170 & 3.01 & 0.0\% \\
+V3 \texttt{mpi\_dinamica} & 3 & $8.233 \pm 0.021$ & 1.87 & 0.62 & 0.304 & 0.492 & 2.45 & 0.6\% \\
+V3 \texttt{mpi\_dinamica} & 4 & $5.973 \pm 0.017$ & 2.57 & 0.64 & 0.185 & 0.520 & 3.46 & 5.2\% \\
+V3 \texttt{mpi\_dinamica} & \textbf{6} & $\mathbf{4.626 \pm 0.031}$ & \textbf{3.32} & \textbf{0.55} & \textbf{0.161} & 0.544 & 5.21 & 29.2\% \\
+V3 \texttt{mpi\_dinamica} & 12 & $5.638 \pm 0.039$ & 2.72 & 0.23 & 0.309 & 0.609 & 10.17 & 93.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Comparación en el punto óptimo ($p=6$ núcleos físicos) para los tres tamaños de muestra $N$.}
+\label{tab:resumen_tamanos}
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+\textbf{$N$} & \textbf{$T_{V1}$ [s]} & \textbf{$f_{\text{emp}}$} & \textbf{V2 \texttt{processes} ($S_6$)} & \textbf{V2 \texttt{threads} ($S_6$)} & \textbf{V3 \texttt{mpi\_est.} ($S_6$)} & \textbf{V3 \texttt{mpi\_din.} ($S_6$)} \\
+\midrule
+1000 & $4.65$ / $4.61$ & 0.874 & $1.66\text{ s}$ (2.80$\times$) & $1.81\text{ s}$ (2.57$\times$) & $1.70\text{ s}$ (2.72$\times$) & $1.69\text{ s}$ (2.74$\times$) \\
+2000 & $9.79$ / $9.70$ & 0.938 & $3.07\text{ s}$ (3.19$\times$) & $3.15\text{ s}$ (3.10$\times$) & $3.21\text{ s}$ (3.02$\times$) & $3.11\text{ s}$ (3.12$\times$) \\
+3000 & $15.47$ / $15.36$ & 0.962 & $\mathbf{4.60\text{ s}}$ (\textbf{3.37$\times$}) & $4.67\text{ s}$ (3.31$\times$) & $4.82\text{ s}$ (3.19$\times$) & $\mathbf{4.63\text{ s}}$ (\textbf{3.32$\times$}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.83\textwidth]{results/h2_tiempos.png}
+\caption{Hito 2 (V2 memoria compartida): tiempo de ejecución ($\mu\pm\sigma$) comparado con V1 secuencial para $N\in\{1000,2000,3000\}$.}
+\label{fig:h2_tiempos}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.83\textwidth]{results/h3_speedup_eficiencia.png}
+\caption{Hito 3 (V3 distribuida MPI): \textit{speedup} $S_p$ y eficiencia $E_p$ variando procesos MPI y tamaño de muestra.}
+\label{fig:h3_sp_ef}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.83\textwidth]{results/comparativa_v1_v2_v3.png}
+\caption{Comparativa general V1 (secuencial) vs. V2 (memoria compartida) vs. V3 (distribuida MPI) en tiempo y \textit{speedup} para $N=3000$.}
+\label{fig:comp_v1_v2_v3}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.79\textwidth]{results/h3_comunicacion_vs_computo.png}
+\caption{Desglose del tiempo en V3 MPI: carga y preparación, cómputo paralelo del trabajador más lento, comunicación MPI y meta-aprendiz.}
+\label{fig:h3_comm}
+\end{figure}
+
+\subsection{Qué muestran los resultados}
+Revisando las Tablas~\ref{tab:resumen_n3000}--\ref{tab:resumen_tamanos} y las Figuras~\ref{fig:h2_tiempos}--\ref{fig:h3_comm}, destacan cuatro puntos importantes:
+\begin{enumerate}
+  \item \textbf{En $p=6$ la planificación dinámica le gana a la estática:} con $p \in \{2, 3, 4\}$, \texttt{mpi\_estatica} es más rápida porque \texttt{mpi\_dinamica} deja a \texttt{rank 0} solo repartiendo tareas (con $p=2$ solo trabaja un proceso y el \textit{speedup} queda en $0.95\times$). Pero en \textbf{$p=6$}, \texttt{mpi\_dinamica} baja a $4.63\text{ s}$ ($3.32\times$) y \textbf{supera a \texttt{mpi\_estatica}} ($4.82\text{ s}$, $3.19\times$), casi empatando a V2 \texttt{processes} ($4.60\text{ s}$). La razón está en el desbalance: el reparto estático zig-zag tuvo $D=51.4\%$ ($T_{\text{comp,max}}=4.10\text{ s}$), mientras que el reparto dinámico con 5 trabajadores bajó el desbalance a $D=29.2\%$ ($T_{\text{comp,max}}=3.91\text{ s}$).
+  \item \textbf{La comunicación MPI casi no pesa:} al enviar los arreglos con \texttt{MPI\_Bcast} sin \textit{pickle} y regresar solo los vectores de salida, toda la comunicación (difusión + recolección) tomó entre $0.4\text{ ms}$ y $10.2\text{ ms}$ ($<0.18\%$ del tiempo total). El límite en una sola máquina no fue pasar mensajes, sino el desbalance entre modelos y la competencia por CPU.
+  \item \textbf{Aumento de carga CSV en $p\in\{1,2\}$ por afinidad de OpenMPI:} en la barra gris de la Figura~\ref{fig:h3_comm} y en la columna \textit{Carga} de la Tabla~\ref{tab:resumen_n3000} se ve que leer \texttt{train.csv} tardó $\approx 1.15\text{--}1.19\text{ s}$ en V3 con $p\in\{1,2\}$, mientras que en V1 tardó $0.42\text{ s}$ y en V3 con $p\in\{3,4,6\}$ bajó a $0.49\text{--}0.54\text{ s}$. Esto pasa porque OpenMPI amarra cada proceso a un solo núcleo (\texttt{--bind-to core}) por defecto cuando $p \le 2$ y cambia a fijación por \textit{socket} desde $p > 2$, afectando la lectura con \texttt{pandas.read\_csv}. Al mirar el tiempo sin carga (\texttt{tiempo\_sin\_carga\_s}), V3 con $p=1$ tarda $4.13\text{ s}$ frente a $4.19\text{ s}$ de V1 ($S_1 \approx 1.01\times$), lo que confirma que MPI casi no agrega costo extra.
+  \item \textbf{Pérdida de rendimiento en $p=12$ (SMT y \textit{busy-waiting}):} al pasar de 6 núcleos físicos a 12 procesos, V2 solo empeora $+0.20\text{--}0.33\text{ s}$, mientras que V3 MPI empeora $+0.87\text{--}1.01\text{ s}$ ($D > 93\%$). En OpenMPI, los procesos que acaban rápido sus tareas cortas (pliegues de SVM) se quedan esperando activamente (\textit{busy-wait}) en \texttt{Barrier}/\texttt{gather}, quitando ciclos de procesador a los procesos que siguen entrenando \texttt{RandomForest} y \texttt{XGBoost}.
+\end{enumerate}
+
+% ============================================================================
+% 6. ANÁLISIS CON LEYES DE RENDIMIENTO Y MODELO ROOFLINE
+% ============================================================================
+\section{Análisis con Leyes de Rendimiento y Modelo Roofline}
+
+\subsection{Ley de Amdahl (Escalamiento Fuerte)}
+Con un tamaño de problema fijo, la Ley de Amdahl da el techo de aceleración según la parte paralelizable $f \in [0,1]$:
+\begin{equation}
+  S_{\text{Amdahl}}(p) = \frac{1}{(1 - f) + \frac{f}{p}}
+\end{equation}
+Para $N=3000$, las mediciones de V1 indican una fracción paralelizable ideal de $f_{\text{emp}} = T_{\text{modelos}} / T_{V1} = 0.962$, que daría un máximo teórico de $S_{\text{Amdahl}}(6) = 5.04\times$ y $S_{\text{Amdahl}}(12) = 8.45\times$. Al ajustar la curva sobre las mediciones reales se obtiene $\hat{f} = 0.848$ en V2 \texttt{processes}, $\hat{f} = 0.850$ en V2 \texttt{threads}, $\hat{f} = 0.784$ en V3 \texttt{mpi\_estatica} y $\hat{f} = 0.683$ en V3 \texttt{mpi\_dinamica} (Figuras~\ref{fig:amdahl_h2} y~\ref{fig:amdahl_h3}). La diferencia contra $f_{\text{emp}}=0.962$ no significa que exista más código secuencial, sino que aparecen efectos que Amdahl simple no cuenta: tareas que duran tiempos muy distintos, el tope de 6 núcleos físicos y la saturación SMT en $p=12$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.83\textwidth]{results/h2_amdahl_karp_flatt.png}
+\caption{Hito 2 (V2): curva de Amdahl ($N=3000$) y métrica de Karp-Flatt ($p\ge 2$).}
+\label{fig:amdahl_h2}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.83\textwidth]{results/h3_amdahl_gustafson_karp_flatt.png}
+\caption{Hito 3 (V3 MPI): Leyes de Amdahl y Gustafson-Barsis comparadas con lo medido ($N=3000$) y métrica de Karp-Flatt.}
+\label{fig:amdahl_h3}
+\end{figure}
+
+\subsection{Ley de Gustafson-Barsis (Escalamiento por Tamaño)}
+La Ley de Gustafson-Barsis analiza qué pasa cuando el tamaño del problema crece junto con el número de procesadores:
+\begin{equation}
+  S_{\text{Gustafson}}(p) = p - s(p - 1), \qquad s = 1 - f_{\text{emp}}
+\end{equation}
+Nuestras pruebas confirman este comportamiento: al subir de $N=1000$ a $N=3000$, la parte serial $s$ baja más de tres veces, de \textbf{12.6\%} a \textbf{3.8\%}, y el \textit{speedup} en $p=6$ mejora de forma constante en todas las versiones: de $2.80\times \to 3.19\times \to 3.37\times$ en V2 \texttt{processes}, y de $2.74\times \to 3.12\times \to 3.32\times$ en V3 \texttt{mpi\_dinamica}. Para $N=3000$ ($s=0.038$), la proyección de Gustafson llega a $S_G(6)=5.81\times$, lo que indica que en conjuntos todavía más grandes ($N=10{,}000\text{--}20{,}000$ o en varios nodos MPI) el costo fijo de leer el archivo y hacer el \texttt{Bcast} pesa cada vez menos.
+
+\subsection{Métrica de Karp-Flatt}
+La fracción serial experimental de Karp-Flatt ($p \ge 2$) ayuda a ver si el límite viene de código serial fijo ($e_p$ constante) o de sobrecargas que empeoran al agregar procesos ($e_p$ creciente):
+\begin{equation}
+  e_p = \frac{\frac{1}{S_p} - \frac{1}{p}}{1 - \frac{1}{p}}
+\end{equation}
+En las Figuras~\ref{fig:amdahl_h2} y~\ref{fig:amdahl_h3} se distinguen tres patrones claros:
+\begin{itemize}
+  \item \textbf{V2 ($N=3000$):} $e_p$ se mantiene baja y pareja de $p=2$ ($0.066$) a $p=4$ ($0.087$), sube a $0.157$ en $p=6$ por el desbalance de las 12 tareas y salta a $0.257$ en $p=12$ al saturar los 6 núcleos físicos.
+  \item \textbf{V3 \texttt{mpi\_dinamica} ($N=3000$):} arranca muy alta en $p=2$ ($e_2 = 1.099 > 1$) porque \texttt{rank 0} solo coordina y deja un único trabajador; luego baja rápido hasta $e_6 = 0.161$ (igual que V2 \texttt{threads}), mostrando que con 6 procesos el balanceo dinámico compensa por completo tener un maestro dedicado.
+  \item \textbf{V3 \texttt{mpi\_estatica} ($N=3000$):} empieza en $e_2 = 0.273$ (afectada por la lectura lenta del CSV con \texttt{--bind-to core}), logra su punto más bajo en $p=3$ ($e_3 = 0.132$) y vuelve a subir en $p=4$ ($0.163$), $p=6$ ($0.176$) y $p=12$ ($0.313$) por desbalance estático y espera activa de OpenMPI.
+\end{itemize}
+
+\subsection{Modelo Roofline del AMD Ryzen 5 3600 (Puntos Extra)}
+El Modelo Roofline muestra el límite de rendimiento $P$ ($\text{GFLOP/s}$) según cuántas operaciones de punto flotante hace un algoritmo por cada byte traído de memoria (intensidad aritmética $I$, en $\text{FLOP/Byte}$):
+\begin{equation}
+  P(I) \le \min\left(P_{\text{pico}},\; B \cdot I\right), \qquad I^* = \frac{P_{\text{pico}}}{B}
+\end{equation}
+
+\textbf{Datos del AMD Ryzen 5 3600 (Zen 2):}
+\begin{itemize}
+  \item \textbf{Techo teórico FP64 ($P_{\text{pico,teo}}$):} cada núcleo Zen 2 ejecuta 2 instrucciones AVX2 FMA de 256 bits por ciclo ($2 \times 4\text{ valores FP64}\times 2\text{ FLOP/FMA} = 16\text{ FLOP/ciclo/núcleo}$). Con 6 núcleos físicos a frecuencia sostenida de $4.0\text{ GHz}$ da $P_{\text{pico,teo}} = 6 \times 16 \times 4.0 = \mathbf{384.0\text{ GFLOP/s}}$ (y $403.2\text{ GFLOP/s}$ a $4.2\text{ GHz}$ turbo, valor estimado en nuestra Práctica 1).
+  \item \textbf{Techo real medido en este servidor (Práctica 1):} en \texttt{practicas/}\allowbreak\texttt{practica1/}\allowbreak\texttt{results/}\allowbreak\texttt{resumen.csv}, la multiplicación de matrices DGEMM ($n=2048$, OpenBLAS 0.3.29) alcanzó \textbf{$247.17\text{ GFLOP/s}$} con todos los hilos ($64.4\%$ del techo a $4.0\text{ GHz}$) y \textbf{$53.43\text{ GFLOP/s}$} con 1 hilo.
+  \item \textbf{Ancho de banda DRAM y puntos de quiebre ($I^*$):} en DDR4 doble canal sobre Zen 2 de un solo CCD, el ancho de banda sostenido ronda $B_{\text{DRAM}} \approx 40\text{ GB/s}$ (y en caché L3 de $32\text{ MiB}$, $B_{\text{L3}} \approx 180\text{ GB/s}$). Eso ubica los puntos de quiebre en $I^*_{\text{teo}} = 384/40 = \mathbf{9.60\text{ FLOP/Byte}}$ e $I^*_{\text{emp}} = 247.17/40 = \mathbf{6.18\text{ FLOP/Byte}}$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[
+  width=0.88\textwidth,
+  height=5.5cm,
+  xmin=0.01, xmax=320,
+  ymin=0.4, ymax=700,
+  xlabel={Intensidad aritmética $I$ [FLOP / Byte]},
+  ylabel={Rendimiento $P$ [GFLOP/s FP64]},
+  grid=both,
+  major grid style={gray!30},
+  minor grid style={gray!12},
+  legend style={at={(0.5,-0.23)},anchor=north,legend columns=2,font=\scriptsize,column sep=8pt,fill=white},
+  title style={font=\small\bfseries},
+  title={Modelo Roofline --- AMD Ryzen 5 3600 (6C/12T Zen 2, AVX2+FMA, L3 32 MiB)}
+]
+  \fill[naranjaWarn!8] (axis cs:0.01,0.4) rectangle (axis cs:6.18,700);
+  \fill[verdeOk!8] (axis cs:6.18,0.4) rectangle (axis cs:320,700);
+
+  \addplot[color=purple!75!black, dotted, very thick] coordinates {(0.01,1.8) (2.133,384) (320,384)};
+  \addlegendentry{Techo L3 estimado ($180\text{ GB/s}$)}
+
+  \addplot[color=escomAzul, dashed, very thick] coordinates {(0.01,0.4) (9.6,384) (320,384)};
+  \addlegendentry{Techo teórico FP64 ($384\text{ GFLOP/s}$, $40\text{ GB/s}$)}
+
+  \addplot[color=verdeOk, very thick] coordinates {(0.01,0.4) (6.179,247.17) (320,247.17)};
+  \addlegendentry{Techo medido 6C OpenBLAS P1 ($247.2\text{ GFLOP/s}$)}
+
+  \addplot[color=gray!80!black, dashdotted, thick] coordinates {(0.01,0.4) (1.336,53.43) (320,53.43)};
+  \addlegendentry{Techo medido 1 hilo OpenBLAS P1 ($53.4\text{ GFLOP/s}$)}
+
+  \addplot[color=verdeOk, dotted, thick, forget plot] coordinates {(6.179,0.4) (6.179,247.17)};
+  \addplot[color=escomAzul, dotted, thick, forget plot] coordinates {(9.6,0.4) (9.6,384)};
+
+  \addplot[only marks, mark=triangle*, mark size=2.6pt, color=black!65, forget plot] coordinates {(0.04,0.85)};
+  \addplot[only marks, mark=*, mark size=2.6pt, color=red!80!black, forget plot] coordinates {(0.22,2.4)};
+  \addplot[only marks, mark=square*, mark size=2.6pt, color=naranjaWarn, forget plot] coordinates {(0.80,9.5)};
+  \addplot[only marks, mark=diamond*, mark size=3.0pt, color=brown!80!black, forget plot] coordinates {(3.20,26.0)};
+  \addplot[only marks, mark=triangle*, mark size=3.0pt, color=gray!80!black, forget plot] coordinates {(170.7,53.43)};
+  \addplot[only marks, mark=star, mark size=4.2pt, color=verdeOk!85!black, forget plot] coordinates {(170.7,247.17)};
+
+  \node[font=\scriptsize\bfseries, color=naranjaWarn!90!black, anchor=west] at (axis cs:0.013,440) {Zona Memory / Latency-Bound};
+  \node[font=\scriptsize\bfseries, color=verdeOk!90!black, anchor=west] at (axis cs:12.5,510) {Zona Compute-Bound};
+  \node[font=\tiny\bfseries, color=verdeOk!90!black, rotate=90, anchor=south] at (axis cs:5.4,0.55) {$I^*_{\text{emp}}=6.18$};
+  \node[font=\tiny\bfseries, color=escomAzul, rotate=90, anchor=north] at (axis cs:10.8,0.55) {$I^*_{\text{teo}}=9.60$};
+
+  \node[font=\tiny, color=black!80, anchor=west] at (axis cs:0.05,0.78) {Carga CSV (I/O)};
+  \node[font=\tiny, color=red!80!black, anchor=west] at (axis cs:0.28,2.1) {Random Forest (ramas/índices)};
+  \node[font=\tiny, color=naranjaWarn!90!black, anchor=west] at (axis cs:0.98,7.8) {XGBoost \texttt{hist}};
+  \node[font=\tiny, color=brown!80!black, anchor=east] at (axis cs:2.65,30.0) {SVM RBF (\texttt{libsvm})};
+  \node[font=\tiny\bfseries, color=gray!80!black, anchor=east] at (axis cs:142,39) {DGEMM 1 hilo (P1, $53.4$ GFLOP/s)};
+  \node[font=\tiny\bfseries, color=verdeOk!85!black, anchor=east] at (axis cs:142,185) {DGEMM 6C (P1, $247.2$ GFLOP/s)};
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Modelo Roofline del AMD Ryzen 5 3600 conectando las mediciones reales de DGEMM de la Práctica 1 con la zona donde operan los modelos del \textit{Stacking} (reproducible en PNG con \texttt{proyecto/roofline\_h3.py}).}
+\label{fig:roofline}
+\end{figure}
+
+\textbf{Lectura del Roofline y efecto de la caché L3:}
+\begin{enumerate}
+  \item \textbf{Zona \textit{Memory/Latency-Bound}:} a diferencia de DGEMM ($I \approx 170.7\text{ FLOP/Byte}$), los tres modelos base quedan por debajo de $I^*_{\text{emp}} = 6.18\text{ FLOP/Byte}$. \texttt{RandomForest} ($I \approx 0.1\text{--}0.3$) depende de muchas comparaciones y accesos dispersos en memoria; \texttt{XGBoost hist} ($I \approx 0.4\text{--}1.2$) aprovecha mejor L1/L2 con histogramas de 256 bloques pero sigue limitado por memoria; \texttt{SVC(rbf)} ($I \approx 2\text{--}6$) hace más cálculo aritmético al evaluar distancias en $d=200$ variables, pero \texttt{libsvm} no usa multiplicación matricial por bloques AVX2.
+  \item \textbf{Tamaño de caché L3 (32 MiB) y diferencia entre V2 y V3 en $p=12$:} con $N=3000$, \texttt{X\_train} ($3.84\text{ MB}$) y \texttt{X\_test} ($0.96\text{ MB}$) suman $4.80\text{ MB}$. En V2 (\texttt{SharedMemory}/hilos) solo existe \emph{una} copia en memoria compartida por todos los trabajadores. En V3 MPI cada proceso guarda su propia copia: con $p=6$ suman $28.8\text{ MB} < 32\text{ MiB}$ (todavía caben en L3), pero con $p=12$ suben a $57.6\text{ MB} > 32\text{ MiB}$, llenando la caché L3 y forzando accesos constantes a RAM. Junto con SMT y la espera activa de OpenMPI, esto explica por qué V3 MPI tarda $\approx 0.75\text{ s}$ más que V2 en $p=12$.
+\end{enumerate}
+
+% ============================================================================
+% 7. CONCLUSIONES
+% ============================================================================
+\section{Conclusiones}
+
+\begin{enumerate}
+  \item \textbf{Mismos resultados comprobados:} tanto V2 (memoria compartida) como V3 (memoria distribuida con MPI) dieron exactamente las mismas métricas (\texttt{ROC-AUC}, exactitud y matriz de confusión) que la versión secuencial V1 en las 360 corridas verificadas ($\max|\Delta p| \le 2.29\times 10^{-14}$).
+  \item \textbf{Mejora real de tiempo con 12 tareas y LPT:} pasar de 3 tareas grandes a 12 tareas independientes con orden LPT permitió aprovechar los 6 núcleos físicos del Ryzen 5 3600, bajando el tiempo en $N=3000$ de $15.47\text{ s}$ (V1) a $4.60\text{ s}$ en V2 \texttt{processes} (\textbf{3.37$\times$}) y $4.63\text{ s}$ en V3 \texttt{mpi\_dinamica} (\textbf{3.32$\times$}).
+  \item \textbf{Memoria compartida vs. MPI:} en una sola computadora, V2 (\texttt{SharedMemory}) evita duplicar matrices en memoria/L3 y no sufre \textit{busy-waiting} ni cambios de afinidad en la lectura del CSV, logrando el mejor tiempo absoluto. Sin embargo, V3 MPI quedó prácticamente empatada en $p=6$ con menos de $10\text{ ms}$ de comunicación y mostró que el reparto dinámico \textit{Master-Worker} maneja mejor las tareas de distinta duración que el reparto estático ($29.2\%$ vs. $51.4\%$ de desbalance), dejando además el código listo para escalar a varios nodos con \texttt{--hostfile}.
+  \item \textbf{Qué explican las leyes de rendimiento:} Amdahl, Gustafson-Barsis, Karp-Flatt y el Modelo Roofline coinciden en las causas del techo cerca de $3.3\times$ y la caída en $p=12$: tareas desiguales en la ruta crítica, baja intensidad aritmética ($I < I^*_{\text{emp}}$), desbordamiento de la L3 de 32 MiB y competencia entre hilos SMT.
+\end{enumerate}
+
+% ============================================================================
+% 8. USO DE INTELIGENCIA ARTIFICIAL
+% ============================================================================
+\section{Uso de Inteligencia Artificial}
+
+Siguiendo las indicaciones del curso, declaramos el uso de herramientas de IA generativa como apoyo durante el desarrollo:
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Herramientas de IA generativa utilizadas y revisión realizada por el equipo.}
+\label{tab:uso_ia}
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}p{3.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Herramienta} & \textbf{Área de apoyo} & \textbf{Uso realizado y verificación humana} \\
+\midrule
+Asistentes de IA (Antigravity / Gemini y Codex) & Código de V2/V3, scripts de medición, gráficas y redacción del reporte & Apoyo en el manejo de \texttt{SharedMemory} POSIX, los esquemas de comunicación MPI (\texttt{Bcast}, reparto zig-zag LPT y \textit{Master-Worker}), los scripts \texttt{bench\_h2/h3.py}, \texttt{plot\_h2/h3.py}, \texttt{roofline\_h3.py} y la estructura del reporte final. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Revisión del equipo:} todo el código y análisis fue revisado, depurado, ajustado en el servidor Ubuntu (incluyendo la fijación de \texttt{int64} en \texttt{y\_tr}, la separación de \texttt{tiempo\_acumulacion} y el aviso de errores con \texttt{comm.bcast} en V3) y verificado directamente contra los archivos CSV generados, de modo que los tres integrantes podemos explicar y modificar cualquier parte en vivo en la defensa del 10 de diciembre.
+
+% ============================================================================
+% 9. TABLA DE CONTRIBUCIÓN INDIVIDUAL
+% ============================================================================
+\section{Tabla de Contribución Individual}
+
+La Tabla~\ref{tab:contribucion} resume la participación de cada integrante según el trabajo realizado y el historial de \textit{commits} en \texttt{cp-6bm1-equipo04}.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Contribución individual de los integrantes del Equipo 04.}
+\label{tab:contribucion}
+\begin{tabularx}{\textwidth}{@{}p{3.6cm}l>{\raggedright\arraybackslash}Xc@{}}
+\toprule
+\textbf{Integrante} & \textbf{GitHub} & \textbf{Aportaciones principales} & \textbf{Part.} \\
+\midrule
+Dimas González Santiago & \texttt{linkgamer10700} & Administración del servidor compartido Ubuntu, implementación y ejecución de V2 (\texttt{V2\_memoria\_compartida.py}, \texttt{bench\_h2.py}, \texttt{plot\_h2.py}), correcciones puntuales de rendimiento al código de V3, ejecución oficial de V3 MPI en el servidor, integración de ramas y \texttt{requirements.txt}. & 40\% \\
+\addlinespace[3pt]
+Mendieta Mondragón Cristian Enrique & \texttt{Cr1st1an703} & Implementación de la línea base secuencial \texttt{V1\_secuencial.py}, mediciones iniciales de tiempo, documentación del diseño con el método de Foster (Hito 1) y revisión de reportes. & 30\% \\
+\addlinespace[3pt]
+Miranda Ferreyra Uriel & \texttt{UrielitoM1X} & Diseño e implementación base de V3 MPI (\texttt{V3\_distribuida\_mpi.py}, \texttt{bench\_h3.py}, \texttt{plot\_h3.py}, \texttt{README\_H3.md}), Modelo Roofline (\texttt{roofline\_h3.py}) y redacción e integración del reporte final. & 30\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}
